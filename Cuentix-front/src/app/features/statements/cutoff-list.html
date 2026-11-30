@@ -59,6 +59,7 @@
               <tr>
                 <td>
                   <a [routerLink]="['/purchases', entry.purchaseId, 'schedule']">Compra {{ entry.purchaseId }}</a>
+                </td>
                 <td>{{ entry.purchaseDate | date: 'dd/MM/yyyy' }}</td>
                 <td>{{ entry.number }}</td>
                 <td>{{ entry.dueDate | date: 'dd/MM/yyyy' }}</td>

@@ -60,13 +60,27 @@ export class CutoffList {
     this.month = month;
     this.result.set(null);
     this.error.set('');
-    this.pending = forkJoin({
+        this.pending = forkJoin({
       reports: this.http.get<Report[]>(`${this.api}/business/cutoff`, { params: { month } }),
       cash: this.cashSales.summary(month),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (result) => this.result.set(result),
+        next: (result) => {
+          const sortedReports = result.reports.map((report) => ({
+            ...report,
+            entries: [...report.entries].sort(
+              (a, b) =>
+                new Date(b.purchaseDate).getTime() - new Date(a.purchaseDate).getTime() ||
+                new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime(),
+            ),
+          }));
+
+          this.result.set({
+            ...result,
+            reports: sortedReports,
+          });
+        },
         error: () => this.error.set('No se pudieron cargar los listados.'),
       });
   }
