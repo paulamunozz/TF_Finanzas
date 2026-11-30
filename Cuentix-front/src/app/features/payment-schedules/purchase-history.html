@@ -1,7 +1,7 @@
 <section class="history">
   <app-page-header
-    title="Compras financiadas"
-    description="Consulta las compras de origen y sus cronogramas."
+    title="Historial de compras"
+    description="Consulta las ventas al contado y a crédito."
     ><a mat-flat-button routerLink="/purchases">Registrar compra</a></app-page-header
   >
   <div class="history-table">
@@ -11,7 +11,7 @@
           <th>Compra / Cuenta</th>
           <th>Cliente</th>
           <th>Fecha</th>
-          <th>Principal</th>
+          <th>Importe base</th>
           <th>Modalidad</th>
           <th>Acciones</th>
         </tr>
@@ -28,15 +28,21 @@
                 purchase.clientName
               }}</a>
             </td>
-            <td>{{ purchase.purchaseDate | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ purchase.purchaseDate ? (purchase.purchaseDate | date: 'dd/MM/yyyy') : 'Pendiente de finalizar' }}</td>
             <td>{{ purchase.principal | currency: purchase.currency }}</td>
             <td>
-              {{ purchase.mode === 'single' ? 'Pago único' : purchase.installments + ' cuotas' }}
+              @switch (purchase.mode) {
+                @case ('cash') { Al contado @if (purchase.purchaseDate) { · Pagada } }
+                @case ('single') { Pago único a crédito }
+                @default { {{ purchase.installments }} cuotas }
+              }
             </td>
             <td>
-              <a mat-button [routerLink]="['/purchases', purchase.id, 'schedule']"
-                >Ver cronograma</a
-              >
+              @if (purchase.mode === 'cash') {
+                <a mat-button [routerLink]="['/purchases', purchase.id, 'detail']">Ver detalle</a>
+              } @else {
+                <a mat-button [routerLink]="['/purchases', purchase.id, 'schedule']">Ver cronograma</a>
+              }
             </td>
           </tr>
         } @empty {

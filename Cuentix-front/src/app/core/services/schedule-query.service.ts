@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { PAYMENT_REPOSITORY } from '../repositories/payment.repository';
+import { Installment } from '../models/payment.model';
 import { ClientService } from './client.service';
 import { scheduleSummary } from '../../financial-engine/domain/schedule-domain';
 @Injectable({ providedIn: 'root' })
@@ -36,7 +37,7 @@ export class ScheduleQuery {
       switchMap((purchase) =>
         forkJoin({
           client: this.clients.getById(purchase.clientId),
-          items: this.repository.getByPurchaseId(id),
+          items: purchase.mode === 'cash' ? of<Installment[]>([]) : this.repository.getByPurchaseId(id),
           purchases: of([purchase]),
         }),
       ),

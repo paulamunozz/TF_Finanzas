@@ -8,12 +8,15 @@ import com.upc.cuentix.entities.Moneda;
 import com.upc.cuentix.entities.Negocio;
 import com.upc.cuentix.entities.Tasa;
 import com.upc.cuentix.instances.ICuentaCreditoService;
+import com.upc.cuentix.repositories.CompraRepository;
 import com.upc.cuentix.repositories.ICuentaCreditoRepository;
 import com.upc.cuentix.repositories.TasaRepository;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CuentaCreditoService implements ICuentaCreditoService {
@@ -21,6 +24,8 @@ public class CuentaCreditoService implements ICuentaCreditoService {
   @Autowired private ICuentaCreditoRepository cuentaCreditoRepository;
 
   @Autowired private TasaRepository tasaRepository;
+  @Autowired private CompraRepository purchases;
+  @Autowired private GroupedPaymentService groupedPayments;
 
   @Override
   public CuentaCreditoDTO registrar(CuentaCreditoDTO dto) {
@@ -50,15 +55,17 @@ public class CuentaCreditoService implements ICuentaCreditoService {
   }
 
   @Override
+  @Transactional
   public CuentaCreditoDTO modificar(CuentaCreditoDTO dto) {
     access.account(dto.getId());
     access.business(dto.getNegocioId());
-    CuentaCredito cuenta =
-        cuentaCreditoRepository
-            .findById(dto.getId())
-            .orElseThrow(
-                () ->
-                    new RuntimeException("Cuenta de crédito no encontrada con id: " + dto.getId()));
+    CuentaCredito cuenta = groupedPayments.lockAccount(dto.getId());
+    access.business(cuenta.getNegocio().getId());
+    if (purchases.countCompletedCashSales(cuenta.getId()) > 0
+        && (!Objects.equals(dto.getClienteId(), cuenta.getCliente().getId())
+            || !Objects.equals(dto.getNegocioId(), cuenta.getNegocio().getId())
+            || !Objects.equals(dto.getMonedaId(), cuenta.getMoneda().getId())))
+      throw new IllegalArgumentException("No se puede cambiar el cliente, negocio o moneda de una cuenta con ventas al contado");
     copiarDatos(dto, cuenta);
     return aDTO(cuentaCreditoRepository.save(cuenta));
   }

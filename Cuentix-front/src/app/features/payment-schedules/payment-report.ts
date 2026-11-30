@@ -55,6 +55,12 @@ export class PaymentReport {
     ),
   );
   protected readonly purchaseFilter = signal('');
+  protected readonly accountSales = computed(() =>
+    this.state()?.data?.purchases.filter((purchase) => purchase.mode === 'cash') ?? [],
+  );
+  protected readonly cashPurchase = computed(() =>
+    this.accountSales().find((sale) => sale.id === this.purchaseId),
+  );
   protected readonly statusFilter = signal('');
   protected readonly from = signal('');
   protected readonly to = signal('');

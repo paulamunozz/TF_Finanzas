@@ -31,6 +31,7 @@ class SessionHttpTest {
   @Autowired NegocioRepository businesses;
   @Autowired CuentaCreditoRepository accounts;
   @Autowired CompraRepository purchases;
+  @Autowired MonedaRepository currencies;
   @Autowired CutoffService cutoffs;
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
   private final JsonMapper json = new JsonMapper();
@@ -93,6 +94,179 @@ class SessionHttpTest {
         insert into moneda(nombre, simbolo)
         select 'Sol', 'S/' where not exists (select 1 from moneda where nombre = 'Sol')
         """);
+  }
+
+  @Test
+  void cashSalesUseCashPriceAndAppearOnlyInTheirBusinessAndMonth() throws Exception {
+    var buyer = client(user("55664433", role(2, "CLIENTE")));
+    client(user("55664434", role(2, "CLIENTE")));
+    var shop = cashTestShop("20556644331");
+    var otherShop = cashTestShop("20556644332");
+    seedSol();
+    Integer sol = jdbc.queryForObject("select id_moneda from moneda where nombre = 'Sol'", Integer.class);
+    jdbc.update("insert into moneda(id_moneda, nombre, simbolo) values (72, 'Dólar de contado', '$')");
+    jdbc.update("insert into unidad_medida(id_um, nombre) values (83, 'paquete de prueba')");
+    var penAccount = cashTestAccount(buyer, shop, sol, true);
+    var usdAccount = cashTestAccount(buyer, shop, 72, true);
+    var inactiveAccount = cashTestAccount(buyer, shop, sol, false);
+    var foreignAccount = cashTestAccount(buyer, otherShop, sol, true);
+    String token = loginAs("20556644331");
+    String productBody = """
+        {"name":"Producto al contado","unitId":83,"cashPrice":7.15,"creditPrice":29,"installmentsAllowed":false}
+        """;
+    var created = send("POST", "/api/catalog", productBody, token);
+    assertEquals(200, created.statusCode(), created.body());
+    int product = json.readTree(created.body()).get("id").asInt();
+
+    YearMonth month = YearMonth.now(java.time.ZoneId.of("America/Lima")).minusMonths(1);
+    String path = "/api/business/purchases";
+    String order = """
+        {"accountId":%d,"mode":"cash","months":0,"purchaseDate":"%s","purchaseTime":"14:30",
+         "items":[{"productId":%d,"quantity":%d}]}
+        """;
+    String penOrder = order.formatted(penAccount.getId(), month.atEndOfMonth(), product, 3);
+    var quoted = send("POST", path + "/quote", penOrder, token);
+    assertEquals(200, quoted.statusCode(), quoted.body());
+    var quote = json.readTree(quoted.body());
+    assertEquals(21.45, quote.get("total").asDouble());
+    assertEquals("PEN", quote.get("currency").asText());
+    assertTrue(quote.get("firstDue").isNull());
+    assertTrue(quote.get("cutoff").isNull());
+    assertTrue(quote.get("availableAfter").isNull());
+    assertTrue(quote.get("schedule").isEmpty());
+    assertEquals(400, send("POST", path, penOrder, token).statusCode());
+    assertEquals(403, send("POST", path + "/quote",
+        order.formatted(foreignAccount.getId(), month.atEndOfMonth(), product, 1), token).statusCode());
+    assertEquals(400, send("POST", path + "/quote",
+        order.formatted(inactiveAccount.getId(), month.atEndOfMonth(), product, 1), token).statusCode());
+
+    assertEquals(200, send("PUT", "/api/catalog/" + product, productBody.replace("7.15", "8.25"), token).statusCode());
+    var key = UUID.randomUUID();
+    long before = purchases.count();
+    assertEquals(409, send("POST", path, cashConfirmation(penOrder, quoted.body(), key), token).statusCode());
+    assertEquals(before, purchases.count());
+    var freshQuote = send("POST", path + "/quote", penOrder, token);
+    assertEquals(200, freshQuote.statusCode(), freshQuote.body());
+    String confirmation = cashConfirmation(penOrder, freshQuote.body(), key);
+    var first = http.sendAsync(request("POST", path, confirmation, token), HttpResponse.BodyHandlers.ofString());
+    var retry = send("POST", path, confirmation, token);
+    var saved = first.get();
+    assertEquals(200, saved.statusCode(), saved.body());
+    assertEquals(200, retry.statusCode(), retry.body());
+    int id = json.readTree(saved.body()).get("id").asInt();
+    assertEquals(id, json.readTree(retry.body()).get("id").asInt());
+    assertEquals(before + 1, purchases.count());
+    assertEquals(409, send("POST", path, cashConfirmation(
+        order.formatted(penAccount.getId(), month.atEndOfMonth(), product, 1), freshQuote.body(), key), token).statusCode());
+    var sale = purchases.findById(id).orElseThrow();
+    assertEquals(24.75, sale.getTotalFinal());
+    assertEquals(0, sale.getNumMeses());
+    assertEquals(0, sale.getIntereses());
+    assertEquals(0, sale.getMoras());
+    assertFalse(sale.getContadoCredito());
+    assertNull(sale.getFechaCorte());
+    assertEquals(100, accounts.findById(penAccount.getId()).orElseThrow().getDeuda());
+    assertEquals("[]", send("GET", "/api/payments?purchaseId=" + id, null, null).body());
+    var statement = json.readTree(send("GET", "/api/clients/" + penAccount.getId() + "/statement", null, null).body());
+    assertEquals("cash", statement.get("purchases").get(0).get("mode").asText());
+    assertTrue(statement.get("items").isEmpty());
+
+    String usdOrder = order.formatted(usdAccount.getId(), month.atDay(1), product, 1);
+    var usdQuote = send("POST", path + "/quote", usdOrder, token);
+    assertEquals(200, usdQuote.statusCode(), usdQuote.body());
+    var usdSale = send("POST", path, cashConfirmation(usdOrder, usdQuote.body(), UUID.randomUUID()), token);
+    assertEquals(200, usdSale.statusCode(), usdSale.body());
+    var historical = new Compra();
+    historical.setCuentaCredito(penAccount);
+    historical.setFecha(month.atDay(1));
+    historical.setContadoCredito(false);
+    historical.setTotalInicial(10.0);
+    historical.setTotalFinal(10.0);
+    historical.setTotalGracia(0.0);
+    historical.setNumMeses(0);
+    int historicId = purchases.save(historical).getId();
+    assertEquals(0, json.readTree(send("GET", "/api/purchases/" + historicId, null, null).body())
+        .get("graceInterest").asDouble());
+    var summaryUrl = "/api/business/cash-sales/summary?month=";
+    var totals = json.readTree(send("GET", summaryUrl + month, null, null).body());
+    assertEquals(2, totals.size());
+    assertEquals("PEN", totals.get(0).get("currency").asText());
+    assertEquals(2, totals.get(0).get("count").asInt());
+    assertEquals(34.75, totals.get(0).get("total").asDouble());
+    assertEquals("USD", totals.get(1).get("currency").asText());
+    assertEquals(8.25, totals.get(1).get("total").asDouble());
+    assertEquals("[]", send("GET", summaryUrl + month.minusMonths(1), null, null).body());
+    cutoffs.issue(penAccount.getId(), month.atEndOfMonth().atTime(23, 59));
+    assertTrue(json.readTree(send("GET", "/api/business/cutoff?month=" + month, null, null).body())
+        .valueStream().allMatch(report -> report.get("entries").isEmpty()));
+
+    var draft = send("POST", "/preRegistrarCompra",
+        "{\"ccId\":" + penAccount.getId() + ",\"contadoCredito\":false}", token);
+    assertEquals(200, draft.statusCode(), draft.body());
+    int draftId = json.readTree(draft.body()).get("id").asInt();
+    var draftBody = "{\"id\":" + draftId + "}";
+    assertEquals(400, send("PUT", "/registrarCompra", draftBody, token).statusCode());
+    String draftItem = "{\"compraId\":" + draftId + ",\"productoId\":" + product + ",\"cantidad\":1}";
+    assertEquals(200, send("POST", "/registrarItem", draftItem, token).statusCode());
+    var legacy = send("PUT", "/registrarCompra", draftBody, token);
+    assertEquals(200, legacy.statusCode(), legacy.body());
+    assertEquals(8.25, json.readTree(legacy.body()).get("totalFinal").asDouble());
+    assertEquals("[]", send("GET", "/api/payments?purchaseId=" + draftId, null, null).body());
+    assertEquals(100, accounts.findById(penAccount.getId()).orElseThrow().getDeuda());
+
+    String foreignToken = loginAs("20556644332");
+    assertEquals(403, send("GET", "/api/purchases/" + id, null, null).statusCode());
+    assertEquals("[]", send("GET", summaryUrl + month, null, null).body());
+    assertEquals(400, send("POST", path + "/quote",
+        order.formatted(foreignAccount.getId(), month.atDay(1), product, 1), foreignToken).statusCode());
+
+    loginAs("55664433");
+    var history = json.readTree(send("GET", "/api/cliente/mis-compras", null, null).body());
+    assertEquals(4, history.size());
+    var detail = json.readTree(send("GET", "/api/cliente/mis-compras/" + id, null, null).body());
+    assertEquals("cash", detail.get("modalidad").asText());
+    assertEquals(24.75, detail.get("total").asDouble());
+    assertEquals(3, detail.get("productos").get(0).get("cantidad").asInt());
+    assertTrue(detail.get("cuotas").isEmpty());
+    loginAs("55664434");
+    assertEquals(404, send("GET", "/api/cliente/mis-compras/" + id, null, null).statusCode());
+  }
+
+  private Negocio cashTestShop(String code) {
+    var shop = new Negocio();
+    shop.setUsuario(user(code, role(3, "NEGOCIO")));
+    shop.setRazonSocial("Tienda de contado");
+    shop.setDireccion("Lima");
+    shop.setTelefono("999111222");
+    shop.setEstado(true);
+    return businesses.save(shop);
+  }
+
+  private CuentaCredito cashTestAccount(Cliente buyer, Negocio shop, Integer currencyId, boolean active) {
+    var account = new CuentaCredito();
+    account.setCliente(buyer);
+    account.setNegocio(shop);
+    account.setMoneda(currencies.findById(currencyId).orElseThrow());
+    account.setEstado(active);
+    account.setDeuda(100.0);
+    account.setLimite(100.0);
+    account.setMaxMeses(1);
+    account.setDiaCorte(20);
+    account.setDiaPago(25);
+    return accounts.save(account);
+  }
+
+  private String loginAs(String code) throws Exception {
+    var response = send("POST", "/api/auth/login",
+        "{\"codigo\":\"" + code + "\",\"contrasena\":\"Password123\"}", null);
+    assertEquals(200, response.statusCode(), response.body());
+    return field(response.body(), "csrfToken");
+  }
+
+  private String cashConfirmation(String order, String quote, UUID key) {
+    String payload = order.stripTrailing();
+    return payload.substring(0, payload.length() - 1)
+        + ",\"requestKey\":\"" + key + "\",\"expected\":" + quote + "}";
   }
 
   @Test

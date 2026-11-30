@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { PurchaseMode } from '../models/payment.model';
 export interface ProductoComprado {
   id: number;
   nombre: string;
@@ -24,6 +25,7 @@ export interface CompraCliente {
   fecha: string | null;
   total: number | null;
   meses: number;
+  modalidad: PurchaseMode;
 }
 export interface DetalleCompra extends CompraCliente {
   productos: ProductoComprado[];

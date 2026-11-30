@@ -8,6 +8,8 @@ import com.upc.cuentix.entities.Item;
 import com.upc.cuentix.entities.Tasa;
 import com.upc.cuentix.instances.ICompraService;
 import com.upc.cuentix.repositories.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -29,6 +31,7 @@ public class CompraService implements ICompraService {
   @Autowired private CuotaRepository cuotaRepository;
   @Autowired private ModelMapper modelMapper;
   @Autowired private BusinessApplicationService businessService;
+  @Autowired private EntityManager em;
 
   @Override
   public CompraDTO preRegistrar(CompraDTO compraDTO) {
@@ -89,31 +92,15 @@ public class CompraService implements ICompraService {
 
   @Override
   public CompraDTO registrar(CompraDTO compraDTO) {
-    access.purchase(compraDTO.getId());
-    Compra compra = compraRepository.findById(compraDTO.getId()).orElseThrow();
-    if (Boolean.TRUE.equals(compra.getContadoCredito()))
-      return businessService.finalizeDraft(compra.getId());
-    if (compra.getFecha() != null) throw new IllegalArgumentException("Compra ya finalizada");
-    compra.setFecha(LocalDate.now());
-    compra.setTotalInicial(sumaTotalInicial(compra.getId(), compra.getContadoCredito()));
-    compra.setMoras(0.0);
-
-    compra.setTasa(0.0);
-    compra.setTasaMora(0.0);
-    compra.setTotalGracia(0.0);
-    compra.setIntereses(0.0);
-    compra.setTotalFinal(compra.getTotalInicial());
-    compra.setNumMeses(0);
-    compra.setFinalCuotas(false);
-
-    compraRepository.save(compra);
-    return modelMapper.map(compra, CompraDTO.class);
+    return businessService.finalizeDraft(compraDTO.getId());
   }
 
   @Override
   public void eliminar(Integer id) {
     access.purchase(id);
-    if (compraRepository.findById(id).orElseThrow().getFecha() != null)
+    Compra compra = compraRepository.findById(id).orElseThrow();
+    em.refresh(compra, LockModeType.PESSIMISTIC_WRITE);
+    if (compra.getFecha() != null)
       throw new IllegalArgumentException("No puede eliminar una compra finalizada");
     List<Cuota> cuotas = cuotaRepository.findByCompra_Id(id);
     List<Item> items = itemRepository.findByCompra_Id(id);

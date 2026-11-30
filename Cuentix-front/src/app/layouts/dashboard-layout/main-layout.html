@@ -27,7 +27,7 @@
         ><span>◎</span>Clientes</a
       >
       <a routerLink="/purchases/history" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()"
-        ><span>▣</span>Ventas a crédito</a
+        ><span>▣</span>Compras</a
       >
       <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()"
         ><span>◇</span>Catálogo</a
@@ -50,7 +50,7 @@
       <button class="menu-button" type="button" aria-label="Abrir menú" (click)="toggleMenu()">
         ☰
       </button>
-      <div><b>Gestión de créditos</b></div>
+      <div><b>Gestión de compras y créditos</b></div>
       <span class="context-business">{{ business.name() || 'Negocio' }}</span>
     </header>
     <main class="content">
