@@ -21,7 +21,9 @@ en X-Cuentix-CSRF para escrituras. La sesión del servidor decide identidad, rol
 | /api/catalog/{id}                                                                                 | PUT/DELETE     | Modificar/desactivar producto           | Propietario o administrador                |
 | /api/purchases                                                                                    | GET            | Historial                               | Filtrado por negocio                       |
 | /api/purchases/{id}                                                                               | GET            | Compra y productos                      | Propietario o administrador                |
-| /api/business/purchases                                                                           | POST           | Compra, ítems, cronograma y deuda       | Propietario y CSRF                         |
+| /api/business/purchases/quote                                                                     | POST           | Cotizar compra al contado o a crédito  | Propietario y CSRF                         |
+| /api/business/purchases                                                                           | POST           | Confirmar compra al contado o a crédito | Propietario y CSRF                        |
+| /api/business/cash-sales/summary?month=AAAA-MM                                                     | GET            | Cantidad e importe al contado por moneda | Negocio de la sesión                     |
 | /api/payments                                                                                     | GET            | Cuotas; filtros clientId/purchaseId     | Propiedad de cuenta/compra                 |
 | /api/payments/{id}                                                                                | GET            | Detalle cuota                           | Propietario o administrador                |
 | /api/payments/{id}/cancel                                                                         | POST           | Cancelar si es la única obligación pendiente del vencimiento | Propietario y CSRF |
@@ -43,3 +45,10 @@ El cuerpo de confirmación contiene `paidAt` (fecha efectiva), `amount` (importe
 Repetir el mismo cuerpo devuelve el recibo original. Si cambian las obligaciones o se vuelve a
 usar la clave para otro pago, la API responde 409. Un importe distinto al cotizado se rechaza con 400.
 La ruta legada `PUT /pagarCuota` aplica la misma restricción de pago completo.
+
+Para una compra al contado, enviar `mode: "cash"`, el ID de la cuenta activa, la fecha de compra
+y los ítems con sus cantidades. La cotización usa el precio al contado y devuelve un cronograma
+vacío. Para confirmar, enviar también la cotización en `expected` y un UUID en `requestKey`.
+Si cambia el importe o la moneda, el servidor devuelve 409 y pide una nueva cotización.
+Repetir la confirmación con la misma clave y los mismos datos devuelve la compra guardada.
+La venta se registra como pagada sin generar cuotas ni deuda.

@@ -8,7 +8,16 @@
   }
   @if (detalle(); as d) {
     <h2>{{ d.tienda }}</h2>
-    <p>{{ d.moneda }} {{ d.total | number: '1.2-2' }} · {{ d.fecha | date: 'dd/MM/yyyy' }}</p>
+    @if (d.fecha && d.total !== null) {
+      <p>{{ d.moneda }} {{ d.total | number: '1.2-2' }} · {{ d.fecha | date: 'dd/MM/yyyy' }}</p>
+    }
+    @switch (d.modalidad) {
+      @case ('cash') {
+        <p>Al contado · {{ d.fecha && d.total !== null ? 'Pagada' : 'Pendiente de finalizar' }}</p>
+      }
+      @case ('single') { <p>Pago único a crédito</p> }
+      @default { <p>{{ d.meses }} cuotas</p> }
+    }
     <h2>Productos adquiridos</h2>
     <ul>
       @for (p of d.productos; track p.id) {
@@ -17,6 +26,7 @@
         <li>Sin productos registrados.</li>
       }
     </ul>
+    @if (d.modalidad !== 'cash') {
     <h2>Cuotas</h2>
     <div class="tabla-responsive">
       <table>
@@ -48,5 +58,6 @@
         </tbody>
       </table>
     </div>
+    }
   }
 </section>

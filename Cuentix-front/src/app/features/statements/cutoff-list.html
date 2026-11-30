@@ -1,6 +1,6 @@
 <app-page-header
   title="Listados al corte"
-  description="Obligaciones emitidas para cada cuenta y mora cobrada."
+  description="Consulta las ventas al contado del mes, las obligaciones emitidas y la mora cobrada."
 />
 <span class="help-field ui-field">
   <span class="field-label">
@@ -14,8 +14,29 @@
 </span>
 @if (error()) {
   <p role="alert">{{ error() }} <button mat-button (click)="load(month)">Reintentar</button></p>
-} @else if (reports(); as rows) {
-  @for (report of rows; track report.id) {
+} @else if (result(); as data) {
+  <section class="statement-sheet">
+    <header><h2>Ventas al contado del mes</h2></header>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Moneda</th><th class="numeric">Ventas</th><th class="numeric">Total cobrado</th></tr>
+        </thead>
+        <tbody>
+          @for (sales of data.cash; track sales.currencyId) {
+            <tr>
+              <td>{{ sales.currency }}</td>
+              <td class="numeric">{{ sales.count }}</td>
+              <td class="numeric">{{ sales.total | currency: sales.currency : 'symbol-narrow' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3">No hay ventas al contado en este mes.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  @for (report of data.reports; track report.id) {
     <section class="statement-sheet">
       <header>
         <div>

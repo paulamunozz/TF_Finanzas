@@ -1,9 +1,9 @@
 <section class="purchase">
   <app-page-header
     title="Registrar compra"
-    description="Crea una compra financiada y valida las condiciones antes de confirmar."
+    description="Cotiza y registra una compra al contado o a crédito."
     ><a mat-stroked-button routerLink="/purchases/history"
-      >Ver compras y cronogramas</a
+      >Ver historial de compras</a
     ></app-page-header
   >
 </section>
@@ -18,26 +18,39 @@
   <main>
     <section class="card">
       <header>
-        <span>1</span>
         <div>
-          <h2>Cliente</h2>
-          <p>Selecciona la cuenta de crédito</p>
+          <h2>Modalidad y cliente</h2>
         </div>
       </header>
+      <div class="help-field">
+        <span class="field-label">
+          <label for="purchase-mode">Modalidad</label>
+          <app-field-help
+            field="Modalidad"
+            message="Al contado registra el pago al confirmar. Pago único a crédito genera un vencimiento y Cuotas mensuales distribuye el pago en el plazo elegido."
+          />
+        </span>
+        <select id="purchase-mode" [ngModel]="mode()" (ngModelChange)="mode.set($event)" [disabled]="saving()">
+          <option value="installments">Cuotas mensuales</option>
+          <option value="single">Pago único a crédito</option>
+          <option value="cash">Al contado</option>
+        </select>
+      </div>
       <div class="help-field">
         <span class="field-label">
           <label for="purchase-client">Cliente</label>
           <app-field-help
             field="Cliente"
-            message="Selecciona la cuenta que financiará la compra. Usa el DNI para distinguir clientes con el mismo nombre."
+            message="Selecciona una cuenta activa. Usa el DNI y la moneda para identificar la cuenta del cliente."
           />
         </span>
-        <select id="purchase-client" [ngModel]="clientId()" (ngModelChange)="clientId.set($event)">
+        <select id="purchase-client" [ngModel]="clientId()" (ngModelChange)="clientId.set($event)" [disabled]="saving()">
           @for (client of clients(); track client.id) {
-            <option [value]="client.id">{{ client.name }} · DNI {{ client.dni }}</option>
+            <option [value]="client.id">{{ client.name }} · DNI {{ client.dni }} · {{ client.currency }}</option>
           }
         </select>
       </div>
+      @if (!cash()) {
       <div class="credit">
         <span
           ><small>Línea máxima</small><b>{{ creditLine() | currency: currency() }}</b></span
@@ -48,13 +61,12 @@
           ><b class="available">{{ available() | currency: currency() }}</b></span
         >
       </div>
+      }
     </section>
     <section class="card">
       <header>
-        <span>2</span>
         <div>
           <h2>Productos</h2>
-          <p>Agrega artículos y cantidades</p>
         </div>
       </header>
       @for (item of items(); track item.id) {
@@ -74,6 +86,7 @@
               type="number"
               min="0"
               [ngModel]="item.quantity"
+              [disabled]="saving()"
               (ngModelChange)="quantity(item.id, $event)" />
           </div><strong>{{ item.price * item.quantity | currency: currency() }}</strong>
         </div>
@@ -83,27 +96,12 @@
     </section>
     <section class="card">
       <header>
-        <span>3</span>
         <div>
-          <h2>Condiciones de financiamiento</h2>
-          <p>Define cómo se pagará la compra</p>
+          <h2>{{ cash() ? 'Fecha y hora' : 'Condiciones del crédito' }}</h2>
         </div>
       </header>
       <div class="fields">
-        <div class="help-field">
-          <span class="field-label">
-            <label for="purchase-mode">Modalidad</label>
-            <app-field-help
-              field="Modalidad"
-              message="Elige Pago único para una sola obligación o Cuotas mensuales para distribuir el pago en varios meses."
-            />
-          </span>
-          <select id="purchase-mode" [(ngModel)]="mode">
-            <option value="installments">Cuotas mensuales</option>
-            <option value="single">Pago único</option>
-          </select>
-        </div>
-        @if (mode === 'installments') {
+        @if (mode() === 'installments') {
           <div class="help-field">
             <span class="field-label">
               <label for="purchase-installments">Número de cuotas</label>
@@ -112,7 +110,7 @@
                 message="Ingresa un número entero desde 1 hasta el plazo máximo de la cuenta seleccionada."
               />
             </span>
-            <input id="purchase-installments" type="number" [(ngModel)]="months" min="1" [max]="maxMonths()" />
+            <input id="purchase-installments" type="number" [(ngModel)]="months" min="1" [max]="maxMonths()" [disabled]="saving()" />
           </div>
         }
         <div class="help-field">
@@ -123,23 +121,19 @@
               message="Selecciona en el calendario el día en que se realizó la compra. Puede ser hoy o una fecha anterior."
             />
           </span>
-          <input id="purchase-date" type="date" [(ngModel)]="purchaseDate" [max]="today" />
+          <input id="purchase-date" type="date" [(ngModel)]="purchaseDate" [max]="today" [disabled]="saving()" />
         </div>
         <div class="help-field">
           <span class="field-label">
             <label for="purchase-time">Hora de compra</label>
             <app-field-help
               field="Hora de compra"
-              message="Indica la hora local de la compra, por ejemplo, 14:30. La hora se usa junto con la fecha para determinar el corte. Es opcional."
+              [message]="cash() ? 'Indica la hora local de la compra. Es opcional.' : 'La hora local de la compra ayuda a determinar el corte. Es opcional.'"
             />
           </span>
-          <input id="purchase-time" type="time" [(ngModel)]="purchaseTime" />
+          <input id="purchase-time" type="time" [(ngModel)]="purchaseTime" [disabled]="saving()" />
         </div>
       </div>
-      <p class="note">
-        El subtotal no incluye intereses. Al confirmar, el servidor valida el crédito disponible y
-        guarda el cronograma definitivo.
-      </p>
     </section>
   </main>
   <aside class="summary">
@@ -148,17 +142,19 @@
       <span>Subtotal</span><b>{{ total() | currency: currency() }}</b>
     </div>
     <div>
-      <span>Modalidad</span><b>{{ mode === 'single' ? 'Pago único' : months + ' cuotas' }}</b>
+      <span>Modalidad</span><b>{{ cash() ? 'Al contado' : mode() === 'single' ? 'Pago único a crédito' : months + ' cuotas' }}</b>
     </div>
     @if (currentQuote(); as q) {
-      <div><span>Fecha de corte</span><b>{{ q.cutoff | date:'dd/MM/yyyy' }}</b></div>
-      <div><span>Primer vencimiento</span><b>{{ q.firstDue | date:'dd/MM/yyyy' }}</b></div>
-      <div><span>Tasa efectiva anual</span><b>{{ q.annualRate | percent:'1.2-7' }}</b></div>
-      <div><span>Interés de gracia</span><b>{{ q.graceInterest | currency:currency() }}</b></div>
-      <div><span>Disponible después</span><b>{{ q.availableAfter | currency:currency() }}</b></div>
-      <div class="total"><span>Total financiado</span><strong>{{ q.total | currency:currency() }}</strong></div>
+      @if (!cash()) {
+        <div><span>Fecha de corte</span><b>{{ q.cutoff | date:'dd/MM/yyyy' }}</b></div>
+        <div><span>Primer vencimiento</span><b>{{ q.firstDue | date:'dd/MM/yyyy' }}</b></div>
+        <div><span>Tasa efectiva anual</span><b>{{ q.annualRate | percent:'1.2-7' }}</b></div>
+        <div><span>Interés de gracia</span><b>{{ q.graceInterest | currency:currency() }}</b></div>
+        <div><span>Disponible después</span><b>{{ q.availableAfter | currency:currency() }}</b></div>
+      }
+      <div class="total"><span>{{ cash() ? 'Total al contado' : 'Total financiado' }}</span><strong>{{ q.total | currency:q.currency }}</strong></div>
     }
-    @if (total() > available()) {
+    @if (!cash() && total() > available()) {
       <p class="error">
         La compra supera el crédito disponible por
         {{ total() - available() | currency: currency() }}.
@@ -169,16 +165,19 @@
       type="button"
       [disabled]="
         total() <= 0 ||
-        total() > available() ||
+        (!cash() && total() > available()) ||
         !purchaseDate ||
         purchaseDate > today ||
-        (mode === 'installments' && (months < 1 || months > maxMonths())) ||
+        (mode() === 'installments' && (months < 1 || months > maxMonths())) ||
         saving() ||
         !clientId()
       "
       (click)="confirm()"
     >
-      {{ saving() ? 'Procesando…' : currentQuote() ? 'Confirmar compra' : 'Cotizar crédito' }}</button
-    ><small>La compra y las cuotas se guardan en el servidor.</small>
+      {{ saving() ? 'Procesando…' : currentQuote() ? (cash() ? 'Confirmar venta al contado' : 'Confirmar compra') : 'Cotizar compra' }}
+    </button>
+    @if (cash() && currentQuote()) {
+      <small>Confirma cuando hayas recibido el importe de la compra.</small>
+    }
   </aside>
 </div>

@@ -1,6 +1,6 @@
 <section class="client-page">
   <h1>Reporte de compras</h1>
-  <p>Consulta tus compras y cuotas por tienda.</p>
+  <p>Consulta tus compras al contado y a crédito por tienda.</p>
   @if (cargando()) {
     <p role="status">Cargando compras...</p>
   } @else if (error()) {
@@ -15,7 +15,7 @@
             <th>Tienda</th>
             <th>Fecha</th>
             <th>Importe</th>
-            <th>Plazo</th>
+            <th>Modalidad</th>
             <th>Detalle</th>
           </tr>
         </thead>
@@ -28,7 +28,13 @@
                 {{ fila.moneda }}
                 {{ fila.total === null ? 'Pendiente' : (fila.total | number: '1.2-2') }}
               </td>
-              <td>{{ fila.meses }} meses</td>
+              <td>
+                @switch (fila.modalidad) {
+                  @case ('cash') { Al contado @if (fila.fecha && fila.total !== null) { · Pagada } }
+                  @case ('single') { Pago único a crédito }
+                  @default { {{ fila.meses }} cuotas }
+                }
+              </td>
               <td><a [routerLink]="['/cliente/reporte/detalle', fila.id]">Ver compra</a></td>
             </tr>
           }

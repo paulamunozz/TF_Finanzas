@@ -134,7 +134,7 @@ public class BusinessApplicationService {
       String mode,
       String purchaseDate,
       String purchaseTime,
-      List<ItemRequest> items, PurchaseQuote expected) {}
+      List<ItemRequest> items, PurchaseQuote expected, UUID requestKey) {}
 
   private ResponseStatusException missing() {
     return new ResponseStatusException(HttpStatus.NOT_FOUND, "Recurso no encontrado");
@@ -435,10 +435,25 @@ public class BusinessApplicationService {
         currency(a),
         c.getFecha() == null ? null : c.getFecha().toString(),
         zero(c.getTotalInicial()),
-        FinancialMath.money(zero(c.getTotalGracia()) - zero(c.getTotalInicial())).doubleValue(),
-        c.getModalidad() != null ? c.getModalidad() : c.getNumMeses() != null && c.getNumMeses() > 1 ? "installments" : "single",
-        c.getNumMeses() == null ? 0 : c.getNumMeses(),
+        c.isCash() ? 0 : FinancialMath.money(zero(c.getTotalGracia()) - zero(c.getTotalInicial())).doubleValue(),
+        c.purchaseMode(),
+        c.isCash() || c.getNumMeses() == null ? 0 : c.getNumMeses(),
         productList(c));
+  }
+
+  public record CashSalesTotal(Integer currencyId, String currency, long count, BigDecimal total) {}
+
+  @Transactional(readOnly = true)
+  public List<CashSalesTotal> cashSalesSummary(YearMonth month, HttpSession session) {
+    var totals = new TreeMap<Integer, CashSalesTotal>();
+    for (Compra sale : purchases.cashSales(
+        business(session).getId(), month.atDay(1), month.plusMonths(1).atDay(1))) {
+      Moneda currency = sale.getCuentaCredito().getMoneda();
+      var amount = FinancialMath.money(sale.getTotalFinal());
+      totals.merge(currency.getId(), new CashSalesTotal(currency.getId(), currencyCode(currency), 1, amount),
+          (a, b) -> new CashSalesTotal(a.currencyId(), a.currency(), a.count() + b.count(), a.total().add(b.total())));
+    }
+    return List.copyOf(totals.values());
   }
 
   public List<PurchaseView> purchases() {
@@ -531,19 +546,17 @@ public class BusinessApplicationService {
   public com.upc.cuentix.dto.CompraDTO finalizeDraft(Integer id) {
     access.purchase(id);
     Compra draft = purchases.findById(id).orElseThrow(this::missing);
+    CuentaCredito account = lockPurchaseAccount(draft.getCuentaCredito().getId());
+    em.refresh(draft, LockModeType.PESSIMISTIC_WRITE);
     if (draft.getFecha() != null) throw new IllegalArgumentException("Compra ya finalizada");
-    var rows =
-        items.findByCompra_Id(id).stream()
-            .map(i -> new ItemRequest(i.getProducto().getId(), i.getCantidad()))
-            .toList();
-    createPurchase(
-        new PurchaseRequest(
-            draft.getCuentaCredito().getId(),
-            draft.getNumMeses(),
-            draft.getNumMeses() != null && draft.getNumMeses() > 1 ? "installments" : "single",
-            LocalDate.now(ZoneId.of("America/Lima")).toString(),
-            null, rows, null),
-        draft);
+    List<Item> draftItems = items.findByCompra_Id(id);
+    List<ItemRequest> rows = draft.isCash()
+        ? quantitiesOf(draftItems).entrySet().stream()
+            .map(entry -> new ItemRequest(entry.getKey(), entry.getValue())).toList()
+        : draftItems.stream().map(i -> new ItemRequest(i.getProducto().getId(), i.getCantidad())).toList();
+    var request = new PurchaseRequest(account.getId(), draft.isCash() ? Integer.valueOf(0) : draft.getNumMeses(),
+        draft.purchaseMode(), LocalDate.now(CutoffService.LIMA).toString(), null, rows, null, null);
+    savePurchase(request, prepare(request, account, quantitiesFrom(rows)), draft);
     var result = new com.upc.cuentix.dto.CompraDTO();
     result.setId(draft.getId());
     result.setCcId(draft.getCuentaCredito().getId());
@@ -555,76 +568,134 @@ public class BusinessApplicationService {
         FinancialMath.money(draft.getTotalGracia() - draft.getTotalInicial()).doubleValue());
     result.setMoras(draft.getMoras());
     result.setNumMeses(draft.getNumMeses());
-    result.setContadoCredito(true);
-    result.setFinalCuotas(false);
+    result.setContadoCredito(draft.getContadoCredito());
+    result.setFinalCuotas(draft.getFinalCuotas());
     result.setTasa(draft.getTasa());
     result.setTasaMora(draft.getTasaMora());
     return result;
   }
 
   public PurchaseView createPurchase(PurchaseRequest d) {
-    return createPurchase(d, null);
+    CuentaCredito account = lockPurchaseAccount(d.accountId());
+    var quantities = quantitiesFrom(d.items());
+    if ("cash".equals(d.mode())) {
+      if (d.requestKey() == null || d.expected() == null)
+        throw new IllegalArgumentException("Indique la cotización y la clave de confirmación");
+      validateCashMonths(d);
+      var previous = purchases.findByCuentaCredito_IdAndClaveConfirmacion(d.accountId(), d.requestKey());
+      if (previous.isPresent()) return replayCashSale(previous.get(), d, quantities);
+    }
+    return savePurchase(d, prepare(d, account, quantities), null);
   }
 
   public record PurchaseQuote(LocalDate cutoff, LocalDate paymentDay, LocalDate firstDue,
-      double principal, double graceInterest, double total, double availableBefore, double availableAfter,
-      double annualRate, List<FinancialMath.Term> schedule) {}
+      double principal, double graceInterest, double total, Double availableBefore, Double availableAfter,
+      double annualRate, List<FinancialMath.Term> schedule, String currency) {}
   private record Prepared(CuentaCredito account, List<Item> items, int months, LocalDateTime purchasedAt,
       double tea, double late, boolean effectiveLate, PurchaseQuote quote) {}
 
-  public PurchaseQuote quotePurchase(PurchaseRequest d) { return prepare(d, null).quote(); }
+  public PurchaseQuote quotePurchase(PurchaseRequest d) {
+    return prepare(d, lockPurchaseAccount(d.accountId()), quantitiesFrom(d.items())).quote();
+  }
 
-  private Prepared prepare(PurchaseRequest d, Compra draft) {
-    if (d.accountId() == null || d.items() == null || d.items().isEmpty())
-      throw new IllegalArgumentException("Indique cuenta y productos");
-    access.account(d.accountId());
-    CuentaCredito a = groupedPayments.lockAccount(d.accountId());
-    if (draft != null) {
-      em.refresh(draft, LockModeType.PESSIMISTIC_WRITE);
-      if (draft.getFecha() != null) throw new IllegalArgumentException("Compra ya finalizada");
+  private CuentaCredito lockPurchaseAccount(Integer id) {
+    access.account(id);
+    CuentaCredito account = groupedPayments.lockAccount(id);
+    access.business(account.getNegocio().getId());
+    return account;
+  }
+
+  private static Map<Integer, Integer> quantitiesFrom(List<ItemRequest> rows) {
+    if (rows == null || rows.isEmpty()) throw new IllegalArgumentException("Indique los productos");
+    var quantities = new LinkedHashMap<Integer, Integer>();
+    for (ItemRequest row : rows) {
+      if (row == null || row.productId() == null || row.quantity() == null || row.quantity() < 1
+          || quantities.putIfAbsent(row.productId(), row.quantity()) != null)
+        throw new IllegalArgumentException("Ítem inválido o duplicado");
     }
+    return quantities;
+  }
+
+  private static Map<Integer, Integer> quantitiesOf(List<Item> rows) {
+    var quantities = new LinkedHashMap<Integer, Integer>();
+    for (Item row : rows) {
+      int product = row.getProducto().getId();
+      long quantity = (long) quantities.getOrDefault(product, 0) + row.getCantidad();
+      if (quantity > Integer.MAX_VALUE || row.getCantidad() < 1)
+        throw new IllegalArgumentException("Cantidad inválida");
+      quantities.put(product, (int) quantity);
+    }
+    return quantities;
+  }
+
+  private static LocalTime requestedTime(PurchaseRequest d) {
+    if (d.purchaseTime() == null || d.purchaseTime().isBlank()) return null;
+    LocalTime time = LocalTime.parse(d.purchaseTime());
+    return "cash".equals(d.mode()) ? time.withNano(0) : time;
+  }
+
+  private PurchaseView replayCashSale(Compra sale, PurchaseRequest d, Map<Integer, Integer> quantities) {
+    LocalTime time = requestedTime(d);
+    if (!sale.getFecha().toString().equals(d.purchaseDate())
+        || (time != null && !time.equals(sale.getHoraCompra()))
+        || Double.compare(sale.getTotalFinal(), d.expected().total()) != 0
+        || !currency(sale.getCuentaCredito()).equals(d.expected().currency())
+        || !quantitiesOf(items.findByCompra_Id(sale.getId())).equals(quantities))
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "La clave de confirmación ya corresponde a otra compra");
+    return purchase(sale);
+  }
+
+  private static void validateCashMonths(PurchaseRequest d) {
+    if (d.months() != null && d.months() != 0)
+      throw new IllegalArgumentException("La compra al contado tiene cero cuotas");
+  }
+
+  private Prepared prepare(PurchaseRequest d, CuentaCredito a, Map<Integer, Integer> quantities) {
     if (!Boolean.TRUE.equals(a.getEstado()) || !Boolean.TRUE.equals(a.getCliente().getEstado()))
       throw new IllegalArgumentException("Cuenta inactiva");
-    int months = "single".equals(d.mode()) ? 1 : d.months() == null ? 0 : d.months();
-    if (d.mode() == null
+    boolean cash = "cash".equals(d.mode());
+    int months = "single".equals(d.mode()) ? 1 : Objects.requireNonNullElse(d.months(), 0);
+    if (cash) validateCashMonths(d);
+    else if (d.mode() == null
         || !Set.of("single", "installments").contains(d.mode())
         || months < 1
         || months > a.getMaxMeses()) throw new IllegalArgumentException("Plazo invalido");
     if (d.purchaseDate() == null) throw new IllegalArgumentException("Indique fecha");
     LocalDate date = LocalDate.parse(d.purchaseDate());
-    if (date.isAfter(LocalDate.now(ZoneId.of("America/Lima"))))
+    LocalDateTime now = LocalDateTime.now(CutoffService.LIMA);
+    if (date.isAfter(now.toLocalDate()))
       throw new IllegalArgumentException("Fecha futura");
-    LocalDateTime now = LocalDateTime.now(ZoneId.of("America/Lima"));
-    LocalTime time = d.purchaseTime() == null || d.purchaseTime().isBlank()
-        ? (date.equals(now.toLocalDate()) ? now.toLocalTime() : LocalTime.MIDNIGHT) : LocalTime.parse(d.purchaseTime());
+    LocalTime time = requestedTime(d);
+    if (time == null) time = date.equals(now.toLocalDate()) ? now.toLocalTime() : LocalTime.MIDNIGHT;
     LocalDateTime purchasedAt = date.atTime(time);
     if (purchasedAt.isAfter(now)) throw new IllegalArgumentException("La compra está en el futuro");
     List<Item> selected = new ArrayList<>();
     BigDecimal principal = BigDecimal.ZERO;
-    Set<Integer> seen = new HashSet<>();
-    for (ItemRequest row : d.items()) {
-      if (row == null
-          || row.productId() == null
-          || row.quantity() == null
-          || row.quantity() < 1
-          || !seen.add(row.productId()))
-        throw new IllegalArgumentException("Item invalido o duplicado");
-      Producto product = products.findById(row.productId()).orElseThrow(this::missing);
+    for (var row : quantities.entrySet()) {
+      Producto product = products.findById(row.getKey()).orElseThrow(this::missing);
       if (!Boolean.TRUE.equals(product.getEstado())
           || !product.getNegocio().getId().equals(a.getNegocio().getId()))
         throw new IllegalArgumentException("Producto no autorizado");
       if ("installments".equals(d.mode()) && !Boolean.TRUE.equals(product.getPagoCuotas()))
-        throw new IllegalArgumentException("El producto solo admite pago único");
+        throw new IllegalArgumentException("El producto admite pago al contado o pago único a crédito");
+      Double price = cash ? product.getPrecioContado() : product.getPrecioLista();
+      if (cash && (price == null || !Double.isFinite(price) || price <= 0))
+        throw new IllegalArgumentException("El producto no tiene un precio al contado válido");
       principal =
           principal.add(
-              BigDecimal.valueOf(product.getPrecioLista())
-                  .multiply(BigDecimal.valueOf(row.quantity())));
+              BigDecimal.valueOf(price).multiply(BigDecimal.valueOf(row.getValue())));
       Item i = new Item();
       i.setProducto(product);
-      i.setCantidad(row.quantity());
+      i.setCantidad(row.getValue());
       selected.add(i);
     }
     principal = principal.setScale(2, java.math.RoundingMode.HALF_UP);
+    if (cash) {
+      double total = principal.doubleValue();
+      if (!Double.isFinite(total) || total <= 0) throw new IllegalArgumentException("Importe al contado inválido");
+      var quote = new PurchaseQuote(null, null, null, total, 0, total, null, null, 0, List.of(), currency(a));
+      return new Prepared(a, selected, 0, purchasedAt, 0, 0, false, quote);
+    }
     double tea = FinancialMath.annual(rate(a, false));
     Tasa lateRate = rate(a, true);
     if (lateRate == null) throw new IllegalArgumentException("Tasa moratoria no configurada");
@@ -657,16 +728,18 @@ public class BusinessApplicationService {
     double available = FinancialMath.money(a.getLimite() - a.getDeuda()).doubleValue();
     var quote = new PurchaseQuote(cutoff, start, "single".equals(d.mode()) ? start : FinancialMath.monthlyDue(start, 1, a.getDiaPago()),
         principal.doubleValue(), FinancialMath.money(grace - principal.doubleValue()).doubleValue(),
-        total, available, FinancialMath.money(available - total).doubleValue(), tea, terms);
+        total, available, FinancialMath.money(available - total).doubleValue(), tea, terms, currency(a));
     return new Prepared(a, selected, months, purchasedAt, tea, late, Boolean.TRUE.equals(lateRate.getNominalEfectiva()), quote);
   }
 
-  private PurchaseView createPurchase(PurchaseRequest d, Compra draft) {
-    Prepared prepared = prepare(d, draft);
+  private PurchaseView savePurchase(PurchaseRequest d, Prepared prepared, Compra draft) {
     var quote = prepared.quote();
+    boolean cash = "cash".equals(d.mode());
     if (d.expected() != null && (d.expected().total() != quote.total()
-        || d.expected().availableAfter() != quote.availableAfter() || d.expected().annualRate() != quote.annualRate()
-        || !quote.firstDue().equals(d.expected().firstDue()) || !quote.cutoff().equals(d.expected().cutoff())))
+        || (cash ? !quote.currency().equals(d.expected().currency())
+            : !Objects.equals(d.expected().availableAfter(), quote.availableAfter())
+                || d.expected().annualRate() != quote.annualRate()
+                || !quote.firstDue().equals(d.expected().firstDue()) || !quote.cutoff().equals(d.expected().cutoff()))))
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Las condiciones cambiaron. Vuelva a cotizar.");
     var a = prepared.account();
     var terms = quote.schedule();
@@ -676,12 +749,13 @@ public class BusinessApplicationService {
     c.setFecha(prepared.purchasedAt().toLocalDate());
     c.setHoraCompra(prepared.purchasedAt().toLocalTime());
     c.setFechaCorte(quote.cutoff());
-    c.setDiaPagoPactado(a.getDiaPago());
-    c.setDiaCortePactado(a.getDiaCorte());
-    c.setHoraCortePactada(a.getHoraCorte());
+    c.setDiaPagoPactado(cash ? null : a.getDiaPago());
+    c.setDiaCortePactado(cash ? null : a.getDiaCorte());
+    c.setHoraCortePactada(cash ? null : a.getHoraCorte());
     c.setModalidad(d.mode());
     c.setMoraEfectiva(prepared.effectiveLate());
-    c.setContadoCredito(true);
+    c.setContadoCredito(!cash);
+    if (cash) c.setClaveConfirmacion(d.requestKey());
     c.setNumMeses(prepared.months());
     c.setTasa(prepared.tea());
     c.setTasaMora(prepared.late());
@@ -692,11 +766,14 @@ public class BusinessApplicationService {
     c.setMoras(0.0);
     c.setFinalCuotas(false);
     c = purchases.save(c);
-    if (draft != null) items.deleteAll(items.findByCompra_Id(c.getId()));
-    for (Item i : prepared.items()) {
-      i.setCompra(c);
-      items.save(i);
+    if (draft == null || !cash) {
+      if (draft != null) items.deleteAll(items.findByCompra_Id(c.getId()));
+      for (Item i : prepared.items()) {
+        i.setCompra(c);
+        items.save(i);
+      }
     }
+    if (cash) return purchase(c);
     for (int n = 0; n < terms.size(); n++) {
       var term = terms.get(n);
       Cuota q = new Cuota();

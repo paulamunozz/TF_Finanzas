@@ -69,6 +69,8 @@ const purchases: PurchaseSchedule[] = [
 function seed(): Installment[] {
   const rows: Installment[] = [];
   for (const purchase of purchases) {
+    const { purchaseDate } = purchase;
+    if (purchase.mode === 'cash' || purchaseDate === null) continue;
     const values =
       purchase.mode === 'single'
         ? [[5.78, 500, 505.78]]
@@ -85,7 +87,7 @@ function seed(): Installment[] {
         businessId: purchase.businessId,
         lateAnnualRate: 36,
         clientId: purchase.clientId,
-        purchaseDate: purchase.purchaseDate,
+        purchaseDate,
         number: index + 1,
         totalInstallments: values.length,
         dueDate:
