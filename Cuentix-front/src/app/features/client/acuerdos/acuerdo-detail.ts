@@ -6,6 +6,7 @@ import { AcuerdosService, AcuerdoClienteDTO } from '../../../core/services/acuer
   selector: 'app-acuerdo-detail',
   imports: [RouterLink, DecimalPipe],
   templateUrl: './acuerdo-detail.html',
+  styleUrl: './acuerdo-detail.css'
 })
 export class AcuerdoDetail {
   acuerdo = signal<AcuerdoClienteDTO | null>(null);

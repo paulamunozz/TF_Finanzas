@@ -1,13 +1,16 @@
 <section class="client-page">
-  <a [routerLink]="['/cliente/reporte/detalle', compra()?.id]">Volver a la compra</a>
-  <h1>Detalle de cuota</h1>
+    <div class="encabezado-detalle">
+    <h1>Detalle de cuota</h1>
+    <a [routerLink]="['/cliente/reporte/detalle', compra()?.id]" class="boton-volver">Volver al compra</a>
+  </div>
   @if (cargando()) {
     <p role="status">Cargando cuota...</p>
   } @else if (error()) {
     <p role="alert">{{ error() }}</p>
   }
   @if (detalle(); as d) {
-    <h2>{{ compra()?.tienda }} ? Cuota {{ d.numero }}</h2>
+    <h2>{{ compra()?.tienda }}</h2>
+    <h2>Cuota {{ d.numero }}</h2>
     <dl>
       <dt>Vencimiento</dt>
       <dd>{{ d.fechaVencimiento | date: 'dd/MM/yyyy' }}</dd>
@@ -20,7 +23,7 @@
       <dt>Total a pagar</dt>
       <dd>{{ compra()?.moneda }} {{ d.total | number: '1.2-2' }}</dd>
       <dt>Estado</dt>
-      <dd>{{ d.cancelado ? 'Cancelada' : 'Pendiente' }}</dd>
+      <dd>{{ labels[status(d)] || (status(d) === 'paid' ? 'Pagada' : status(d) === 'overdue' ? 'Vencida' : 'Pendiente') }}</dd>
     </dl>
   }
 </section>
