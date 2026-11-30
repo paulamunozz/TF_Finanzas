@@ -1,6 +1,8 @@
 <section class="client-page">
-  <a routerLink="/cliente/reporte">Volver al reporte</a>
-  <h1>Detalle de compra</h1>
+  <div class="encabezado-detalle">
+    <h1>Detalle de compra</h1>
+    <a routerLink="/cliente/reporte" class="boton-volver">Volver al reporte</a>
+  </div>
   @if (cargando()) {
     <p role="status">Cargando compra...</p>
   } @else if (error()) {
@@ -35,9 +37,13 @@
               <td>{{ c.numero }}</td>
               <td>{{ c.fechaVencimiento | date: 'dd/MM/yyyy' }}</td>
               <td>{{ d.moneda }} {{ c.total | number: '1.2-2' }}</td>
-              <td>{{ c.cancelado ? 'Cancelada' : 'Pendiente' }}</td>
               <td>
-                <a [routerLink]="['/cliente/reporte/detalle', d.id, 'cuota', c.id]">Ver cuota</a>
+                <span class="status-badge" [class]="'status-badge ' + status(c)">
+                  {{ labels[status(c)] || (status(c) === 'paid' ? 'Pagada' : status(c) === 'overdue' ? 'Vencida' : 'Pendiente') }}
+                </span>
+              </td>
+              <td>
+                <a mat-button [routerLink]="['/cliente/reporte/detalle', d.id, 'cuota', c.id]">Ver cuota</a>
               </td>
             </tr>
           } @empty {

@@ -30,7 +30,7 @@
             <tr>
               <th>Compra</th><th>Fecha de compra</th><th>Cuota</th><th>Vencimiento pactado</th>
               <th class="numeric">Capital</th><th class="numeric">Interés compensatorio</th>
-              <th class="numeric">Interés por mora al emitir</th><th class="numeric">Interés por mora cobrado</th>
+              <th class="numeric">Interés por mora al emitir</th><th class="numeric">Total</th><th class="numeric">Estado de pago</th>
             </tr>
           </thead>
           <tbody>
@@ -38,8 +38,6 @@
               <tr>
                 <td>
                   <a [routerLink]="['/purchases', entry.purchaseId, 'schedule']">Compra {{ entry.purchaseId }}</a>
-                  @if (entry.adjustment) { <div><small>Ajuste posterior</small></div> }
-                </td>
                 <td>{{ entry.purchaseDate | date: 'dd/MM/yyyy' }}</td>
                 <td>{{ entry.number }}</td>
                 <td>{{ entry.dueDate | date: 'dd/MM/yyyy' }}</td>
@@ -51,6 +49,7 @@
                   }
                 </td>
                 <td class="numeric">{{ entry.late | currency: report.currency }}</td>
+                <td class="numeric">{{ total([entry]) | currency: report.currency }}</td>
                 <td class="numeric">
                   @if (entry.paidLate !== null) {
                     {{ entry.paidLate | currency: report.currency }}

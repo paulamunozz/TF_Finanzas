@@ -1,6 +1,8 @@
 <section class="client-page">
-  <a routerLink="/cliente/acuerdos">Volver a acuerdos</a>
-  <h1>Detalle del acuerdo</h1>
+  <div class="encabezado-detalle">
+    <h1>Detalle del acuerdo</h1>
+    <a routerLink="/cliente/acuerdos" class="boton-volver">Volver a acuerdos</a>
+  </div>
   @if (cargando()) {
     <p role="status">Cargando acuerdo…</p>
   } @else if (error()) {

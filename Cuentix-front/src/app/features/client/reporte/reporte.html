@@ -29,7 +29,7 @@
                 {{ fila.total === null ? 'Pendiente' : (fila.total | number: '1.2-2') }}
               </td>
               <td>{{ fila.meses }} meses</td>
-              <td><a [routerLink]="['/cliente/reporte/detalle', fila.id]">Ver compra</a></td>
+              <td><a mat-button [routerLink]="['/cliente/reporte/detalle', fila.id]">Ver compra</a></td>
             </tr>
           }
         </tbody>

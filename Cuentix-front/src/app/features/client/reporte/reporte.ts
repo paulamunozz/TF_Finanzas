@@ -2,9 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ReporteService, CompraCliente } from '../../../core/services/reporte.service';
+import { MatButtonModule } from '@angular/material/button';
 @Component({
   selector: 'app-reporte',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule],
   templateUrl: './reporte.html',
   styleUrl: './reporte.css',
 })
