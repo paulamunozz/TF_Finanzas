@@ -5,8 +5,9 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { API_BASE_URL } from '../../core/config/api.config';
+import { CashSalesService, CashSalesTotal } from '../../core/services/cash-sales.service';
 import { isoToday, sumMoney } from '../../financial-engine/domain/schedule-domain';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 
@@ -42,10 +43,11 @@ interface Report {
 export class CutoffList {
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_BASE_URL);
+  private readonly cashSales = inject(CashSalesService);
   private readonly destroyRef = inject(DestroyRef);
   private pending?: Subscription;
   protected month = isoToday().slice(0, 7);
-  protected readonly reports = signal<Report[] | null>(null);
+  protected readonly result = signal<{ reports: Report[]; cash: CashSalesTotal[] } | null>(null);
   protected readonly error = signal('');
 
   constructor() {
@@ -56,12 +58,15 @@ export class CutoffList {
     if (!month) return;
     this.pending?.unsubscribe();
     this.month = month;
-    this.reports.set(null);
+    this.result.set(null);
     this.error.set('');
-    this.pending = this.http.get<Report[]>(`${this.api}/business/cutoff`, { params: { month } })
+    this.pending = forkJoin({
+      reports: this.http.get<Report[]>(`${this.api}/business/cutoff`, { params: { month } }),
+      cash: this.cashSales.summary(month),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (reports) => this.reports.set(reports),
+        next: (result) => this.result.set(result),
         error: () => this.error.set('No se pudieron cargar los listados.'),
       });
   }

@@ -24,7 +24,8 @@ export interface Installment {
   products: Product[];
 }
 
-/** Read model joining Compra, CuentaCredito and Item. No database schema changes. */
+export type PurchaseMode = 'cash' | 'single' | 'installments';
+
 export interface PurchaseSchedule {
   id: string;
   accountId: string;
@@ -32,10 +33,10 @@ export interface PurchaseSchedule {
   clientName: string;
   businessId: string;
   currency: string;
-  purchaseDate: string;
+  purchaseDate: string | null;
   principal: number;
   graceInterest: number;
-  mode: 'single' | 'installments';
+  mode: PurchaseMode;
   installments: number;
   products: Product[];
 }

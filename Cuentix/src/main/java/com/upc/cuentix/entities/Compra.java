@@ -5,12 +5,16 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Getter
 @Setter
 @Entity
-@Table(name ="compra")
+@Table(name = "compra", uniqueConstraints = @UniqueConstraint(columnNames = {"cc_id", "clave_confirmacion"}))
 public class Compra {
+    @Column(name = "clave_confirmacion")
+    private UUID claveConfirmacion;
+
     @Column(name = "hora_compra")
     private java.time.LocalTime horaCompra;
 
@@ -73,4 +77,14 @@ public class Compra {
     @ManyToOne
     @JoinColumn(name = "cc_id")
     private CuentaCredito cuentaCredito;
+
+    public boolean isCash() {
+        return Boolean.FALSE.equals(contadoCredito) || "cash".equals(modalidad);
+    }
+
+    public String purchaseMode() {
+        if (isCash()) return "cash";
+        if (modalidad != null) return modalidad;
+        return numMeses != null && numMeses > 1 ? "installments" : "single";
+    }
 }

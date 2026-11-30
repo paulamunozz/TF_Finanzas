@@ -7,6 +7,10 @@ export const FEATURE_ROUTES: Routes = [
       import('../payment-schedules/purchase-history').then((m) => m.PurchaseHistory),
   },
   {
+    path: ':purchaseId/detail',
+    loadComponent: () => import('../payment-schedules/payment-report').then((m) => m.PaymentReport),
+  },
+  {
     path: ':purchaseId/schedule',
     loadComponent: () => import('../payment-schedules/payment-report').then((m) => m.PaymentReport),
   },

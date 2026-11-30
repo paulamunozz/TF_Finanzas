@@ -41,7 +41,8 @@ public class ClienteReporteController {
       String moneda,
       LocalDate fecha,
       Double total,
-      Integer meses) {}
+      Integer meses,
+      String modalidad) {}
 
   public record ProductoComprado(Integer id, String nombre, Integer cantidad, String unidad) {}
 
@@ -63,6 +64,7 @@ public class ClienteReporteController {
       LocalDate fecha,
       Double total,
       Integer meses,
+      String modalidad,
       List<ProductoComprado> productos,
       List<CuotaCliente> cuotas) {}
 
@@ -82,7 +84,8 @@ public class ClienteReporteController {
         a.getMoneda().getSimbolo(),
         c.getFecha(),
         c.getTotalFinal(),
-        c.getNumMeses());
+        c.isCash() ? 0 : c.getNumMeses(),
+        c.purchaseMode());
   }
 
   @GetMapping
@@ -113,6 +116,7 @@ public class ClienteReporteController {
         r.fecha(),
         r.total(),
         r.meses(),
+        r.modalidad(),
         items.findByCompra_Id(id).stream()
             .map(
                 i ->

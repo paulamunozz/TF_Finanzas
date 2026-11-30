@@ -8,6 +8,7 @@ import com.upc.cuentix.services.BusinessApplicationService.*;
 import com.upc.cuentix.services.GroupedPaymentService;
 import jakarta.servlet.http.HttpSession;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -104,6 +105,11 @@ public class BusinessApiController {
 
   @PostMapping("/business/purchases/quote")
   public PurchaseQuote quotePurchase(@RequestBody PurchaseRequest d) { return service.quotePurchase(d); }
+
+  @GetMapping("/business/cash-sales/summary")
+  public List<CashSalesTotal> cashSalesSummary(@RequestParam String month, HttpSession session) {
+    return service.cashSalesSummary(YearMonth.parse(month), session);
+  }
 
   @GetMapping("/payments/{id}/quote")
   public PaymentView quotePayment(@PathVariable Integer id, @RequestParam @DateTimeFormat(iso = DATE) LocalDate paidAt) {

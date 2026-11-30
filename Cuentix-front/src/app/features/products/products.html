@@ -131,7 +131,7 @@
           <label for="product-installments">Admite cuotas</label>
           <app-field-help
             field="Admite cuotas"
-            message="Marca esta casilla si el producto puede venderse en cuotas. Desmárcala si solo admite pago único."
+            message="Marca esta casilla si el producto puede venderse a crédito en cuotas. El pago al contado y el pago único a crédito están disponibles en ambos casos."
           />
         </span>
       </div>
@@ -176,7 +176,7 @@
         <tr><td><div class="product-name">
           @if(product.imageUrl){<img [src]="product.imageUrl" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer">}
           <span><b>{{product.name}}</b><small>{{product.brand || product.description || product.unit}}</small></span></div></td>
-          <td>{{product.installmentsAllowed ? 'Pago único o cuotas' : 'Pago único'}}</td>
+          <td>{{product.installmentsAllowed ? 'Contado y crédito en uno o varios pagos' : 'Contado y pago único a crédito'}}</td>
           <td class="numeric">{{product.cashPrice | number:'1.2-2'}}</td><td class="numeric">{{product.creditPrice | number:'1.2-2'}}</td>
           <td>{{product.active === false ? 'Inactivo' : 'Activo'}}</td>
           <td><button mat-button [matMenuTriggerFor]="menu" [attr.aria-label]="'Acciones de '+product.name">Acciones</button>
