@@ -39,7 +39,8 @@ mv -f -- "$CUENTIX_RUNTIME_ENV.next" "$CUENTIX_RUNTIME_ENV"
 
 compose_file="$release_dir/deploy/aws/compose.yaml"
 docker compose -f "$compose_file" config --quiet
-docker compose -f "$compose_file" build backend frontend
+docker build --tag "cuentix-backend:$CUENTIX_RELEASE" "$release_dir/Cuentix"
+docker build --tag "cuentix-frontend:$CUENTIX_RELEASE" "$release_dir/Cuentix-front"
 
 export PGHOST=$DB_HOST PGPORT=5432 PGDATABASE=cuentix PGUSER=cuentix_owner PGPASSWORD=$DB_MASTER_PASSWORD
 export PGSSLMODE=verify-full PGSSLROOTCERT=$CUENTIX_RDS_CA PGCONNECT_TIMEOUT=10
