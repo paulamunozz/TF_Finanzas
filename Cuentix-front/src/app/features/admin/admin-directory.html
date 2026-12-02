@@ -1,0 +1,106 @@
+<header class="work-heading">
+  <div>
+    <h1>{{ isUser ? 'Usuarios' : 'Cartera de cuotas' }}</h1>
+    <p>{{ isUser ? 'Consulta el estado, el rol y los acuerdos de cada cuenta.' : 'Supervisa los vencimientos y pagos de todos los negocios.' }}</p>
+  </div>
+  @if (isUser) { <a mat-stroked-button routerLink="/admin/permisos">Consultar permisos</a> }
+</header>
+
+<section class="work-surface" [attr.aria-label]="isUser ? 'Directorio de usuarios' : 'Listado de cuotas'">
+  <form class="work-filter" (ngSubmit)="apply()">
+    <div class="ui-field work-search">
+      <span class="field-label"><label for="directory-search">Buscar</label>
+        <app-field-help field="Buscar" [message]="isUser ? 'Busca por nombre, DNI, RUC o usuario.' : 'Busca por el nombre del cliente o del negocio.'" />
+      </span>
+      <input id="directory-search" name="search" type="search" [(ngModel)]="search" maxlength="120"
+           [placeholder]="isUser ? 'Nombre o identificación' : 'Cliente o negocio'" />
+    </div>
+    <div class="ui-field">
+      <span class="field-label"><label for="directory-state">Estado</label>
+        <app-field-help field="Estado" message="Limita el listado a los registros con este estado." />
+      </span>
+      <select id="directory-state" name="status" [(ngModel)]="status">
+        @for (item of statuses; track item.id) { <option [value]="item.id">{{ item.label }}</option> }
+      </select>
+    </div>
+    @if (isUser) {
+      <div class="ui-field">
+        <span class="field-label"><label for="directory-role">Rol</label>
+          <app-field-help field="Rol" message="Filtra por uno de los perfiles de la plataforma." />
+        </span>
+        <select id="directory-role" name="role" [(ngModel)]="role">
+          <option [ngValue]="0">Todos</option>
+          @for (name of roles.slice(1); track name; let index = $index) { <option [ngValue]="index + 1">{{ name }}</option> }
+        </select>
+      </div>
+    }
+    <div class="ui-field">
+      <span class="field-label"><label for="directory-order">Orden</label>
+        <app-field-help field="Orden" message="Determina en qué orden se muestran los resultados." />
+      </span>
+      <select id="directory-order" name="order" [(ngModel)]="newest">
+        <option [ngValue]="false">{{ isUser ? 'Nombre' : 'Vencimiento más antiguo' }}</option>
+        <option [ngValue]="true">{{ isUser ? 'Altas más recientes' : 'Vencimiento más reciente' }}</option>
+      </select>
+    </div>
+    <div class="work-filter-actions">
+      <button mat-flat-button type="submit">Aplicar</button>
+      <button mat-button type="button" (click)="reset()">Limpiar</button>
+    </div>
+  </form>
+
+  @if (current().error()) {
+    <p class="work-alert" role="alert">No se pudieron cargar los registros. <button mat-button (click)="current().reload()">Reintentar</button></p>
+  } @else if (current().isLoading()) {
+    <p class="work-skeleton" role="status">Cargando registros…</p>
+  } @else {
+    @if (isUser && users.hasValue()) {
+      @if (users.value().items.length) {
+        <div class="work-scroll" tabindex="0" role="region" aria-label="Tabla de usuarios">
+          <table class="data-table">
+            <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th class="numeric">Acuerdos activos</th><th>Gestión</th></tr></thead>
+            <tbody>@for (row of users.value().items; track row.id) {
+              <tr>
+                <td><b>{{ row.nombre }}</b>@if (row.codigo !== row.nombre) {<small>{{ row.codigo }}</small>}</td>
+                <td>{{ roles[row.rol] || roles[0] }}</td>
+                <td><span class="work-badge" [class.is-paid]="row.activo">{{ row.activo ? 'Activo' : 'Inactivo' }}</span></td>
+                <td class="numeric">{{ row.acuerdos }}</td>
+                <td>@if (row.negocioId) { <a class="work-action" routerLink="/admin/negocios" [queryParams]="{ buscar:row.codigo }">Ver negocio</a> }
+                  @else { <small>Solo consulta</small> }
+                </td>
+              </tr>
+            }</tbody>
+          </table>
+        </div>
+      } @else { <p class="work-empty">No hay usuarios que coincidan con estos filtros.</p> }
+    } @else if (terms.hasValue()) {
+      @if (terms.value().items.length) {
+        <div class="work-scroll" tabindex="0" role="region" aria-label="Tabla de cuotas">
+          <table class="data-table">
+            <thead><tr><th>Cliente</th><th>Cuota</th><th>Vencimiento</th><th class="numeric">Importe programado</th><th>Estado</th></tr></thead>
+            <tbody>@for (row of terms.value().items; track row.id) {
+              <tr>
+                <td><b>{{ row.cliente }}</b><small>{{ row.negocio }}</small></td>
+                <td>{{ row.num }} <small>Compra {{ row.compra }}</small></td>
+                <td>{{ row.vencimiento | date:'dd/MM/yyyy' }}</td>
+                <td class="numeric">{{ row.simbolo }} {{ row.total | number:'1.2-2' }}</td>
+                <td><span class="work-badge" [class.is-paid]="row.estado === 'pagada'" [class.is-late]="row.estado === 'vencida'">
+                  {{ row.estado === 'pagada' ? 'Pagada' : row.estado === 'vencida' ? 'Vencida' : 'Pendiente' }}
+                </span>@if (row.fechaPago) { <small>{{ row.fechaPago | date:'dd/MM/yyyy' }}</small> }</td>
+              </tr>
+            }</tbody>
+          </table>
+        </div>
+      } @else { <p class="work-empty">No hay cuotas que coincidan con estos filtros.</p> }
+    }
+    @if (result(); as meta) {
+      @if (page() || meta.siguiente) {
+      <nav class="table-footer" aria-label="Paginación">
+        <span>Página {{ page() + 1 }}</span>
+        <div><button mat-stroked-button type="button" [disabled]="page() === 0" (click)="paginate(page() - 1)">Anterior</button>
+        <button mat-stroked-button type="button" [disabled]="!meta.siguiente" (click)="paginate(page() + 1)">Siguiente</button></div>
+      </nav>
+      }
+    }
+  }
+</section>

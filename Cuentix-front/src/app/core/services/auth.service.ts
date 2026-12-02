@@ -11,6 +11,15 @@ export interface UsuarioRespuesta {
   telefono: string | null;
   csrfToken: string;
 }
+
+export function homeForRole(role: number | null) {
+  switch (role) {
+    case 1: return '/admin';
+    case 2: return '/cliente/inicio';
+    case 3: return '/dashboard';
+    default: return '/auth/login';
+  }
+}
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);

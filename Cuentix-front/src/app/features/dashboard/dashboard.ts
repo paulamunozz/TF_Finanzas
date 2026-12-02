@@ -69,7 +69,7 @@ export class Dashboard {
   protected readonly monthlyCash = computed(() =>
     this.cashTotals().find((row) => row.currencyId === this.selectedCurrency()?.id),
   );
-  protected readonly upcoming = computed(() => this.unpaid().filter(i => i.dueDate >= this.today)
+  protected readonly attention = computed(() => [...this.unpaid()]
     .sort((a,b) => a.dueDate.localeCompare(b.dueDate)).slice(0,5));
   protected readonly statuses = computed(() => [
     {
@@ -78,6 +78,6 @@ export class Dashboard {
       color: 'var(--ds-primary)',
     },
     { label: 'Vencidas', count: this.overdue().length, color: 'var(--ds-warning)' },
-    { label: 'Canceladas', count: this.paid().length, color: 'var(--ds-success)' },
+    { label: 'Pagadas', count: this.paid().length, color: 'var(--ds-success)' },
   ]);
 }

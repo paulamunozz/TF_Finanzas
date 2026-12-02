@@ -3,16 +3,6 @@
   display: grid;
   gap: 24px;
 }
-.account-context {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  font-size: 13px;
-  color: var(--ds-muted);
-}
-.account-context b {
-  color: var(--ds-foreground);
-}
 .purchase-context {
   display: flex;
   flex-wrap: wrap;
@@ -156,8 +146,5 @@
   }
   .schedule-table td small {
     margin: 0;
-  }
-  .account-context {
-    gap: 10px 16px;
   }
 }

@@ -1,0 +1,22 @@
+<div class="admin-layout">
+  <aside class="admin-navigation">
+    <a class="admin-brand" routerLink="/admin"><span aria-hidden="true">C</span><b>Cuentix</b></a>
+    <nav aria-label="Administración">
+      @for (item of sections; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="current" ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: item.path === '/admin' }">{{ item.title }}</a>
+      }
+    </nav>
+  </aside>
+  <header class="admin-top">
+    <span>Administración</span>
+    <div>
+      <a mat-button routerLink="/ayuda">Ayuda</a>
+      <button mat-button type="button" (click)="logout()">Cerrar sesión</button>
+    </div>
+  </header>
+  <main class="admin-main">
+    @if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+    <router-outlet />
+  </main>
+</div>

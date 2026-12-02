@@ -20,7 +20,10 @@ export function dateKey(value: string): number {
     throw new Error('Fecha inválida');
   return date.getTime();
 }
-export function installmentStatus(item: Installment, reference = isoToday()): InstallmentStatus {
+export function installmentStatus(
+  item: Pick<Installment, 'cancelled' | 'dueDate'>,
+  reference = isoToday(),
+): InstallmentStatus {
   return item.cancelled
     ? 'paid'
     : dateKey(item.dueDate) < dateKey(reference)

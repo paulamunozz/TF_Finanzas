@@ -1,0 +1,55 @@
+@let sale = purchase();
+<app-page-header [title]="'Detalle de compra #' + sale.id" description="Venta al contado">
+  <a mat-stroked-button routerLink="/purchases/history">Volver a compras</a>
+</app-page-header>
+<div class="cash-detail">
+  <section class="cash-summary work-surface" aria-labelledby="cash-summary-title">
+    <header class="cash-total">
+      <div class="cash-total-heading">
+        <h2 id="cash-summary-title">{{ sale.purchaseDate ? 'Total pagado' : 'Resumen de compra' }}</h2>
+        <span class="work-badge" [class.is-paid]="sale.purchaseDate" [class.is-next]="!sale.purchaseDate">
+          {{ sale.purchaseDate ? 'Pagada' : 'Pendiente de finalizar' }}
+        </span>
+      </div>
+      @if (sale.purchaseDate) {
+        <strong>{{ sale.principal | currency: sale.currency }}</strong>
+      }
+    </header>
+    <dl class="cash-metadata">
+      <div><dt>Cliente</dt><dd>{{ sale.clientName }}</dd></div>
+      <div>
+        <dt>Fecha de compra</dt>
+        <dd>
+          @if (sale.purchaseDate; as date) {
+            <time [attr.datetime]="date">{{ date | date: 'dd/MM/yyyy' }}</time>
+          } @else {
+            Por confirmar
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="cash-products work-surface" aria-labelledby="cash-products-title">
+    <header class="work-section-heading">
+      <h2 id="cash-products-title">Productos adquiridos</h2>
+      @if (sale.products.length) {
+        <span class="work-badge">{{ sale.products.length }} {{ sale.products.length === 1 ? 'producto' : 'productos' }}</span>
+      }
+    </header>
+    @if (sale.products.length) {
+      <table class="cash-product-table" aria-labelledby="cash-products-title">
+        <thead>
+          <tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Unidad</th></tr>
+        </thead>
+        <tbody>
+          @for (product of sale.products; track $index) {
+            <tr><th scope="row">{{ product.name }}</th><td>{{ product.quantity }}</td><td>{{ product.unit }}</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="work-empty">Esta compra no tiene productos registrados.</p>
+    }
+  </section>
+</div>

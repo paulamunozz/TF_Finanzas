@@ -1,0 +1,66 @@
+@let account = client();
+@let used = account.usedCredit ?? 0;
+
+<section class="account-overview work-surface" aria-labelledby="schedule-account-title">
+  <div class="account-identity">
+    <p>Cliente</p>
+    <h2 id="schedule-account-title">{{ account.name }}</h2>
+    <dl>
+      <div><dt>DNI</dt><dd>{{ account.dni }}</dd></div>
+      <div><dt>Moneda</dt><dd>{{ account.currency }}</dd></div>
+    </dl>
+  </div>
+  <dl class="account-credit" aria-label="Línea de crédito">
+    <div class="credit-available">
+      <dt>Crédito disponible</dt>
+      <dd>{{ account.creditLine - used | currency: account.currency }}</dd>
+    </div>
+    <div><dt>Línea de crédito</dt><dd>{{ account.creditLine | currency: account.currency }}</dd></div>
+    <div><dt>Crédito utilizado</dt><dd>{{ used | currency: account.currency }}</dd></div>
+  </dl>
+</section>
+
+@if (history(); as rows) {
+  <section class="purchase-history work-surface" aria-labelledby="schedule-history-title">
+    <header class="work-section-heading">
+      <h2 id="schedule-history-title">Historial de compras</h2>
+      @if (rows.length) {
+        <span class="work-badge">{{ rows.length }} {{ rows.length === 1 ? 'compra' : 'compras' }}</span>
+      }
+    </header>
+    @if (rows.length) {
+      <div class="history-columns history-labels" aria-hidden="true">
+        <span>Compra</span><span>Fecha</span><span>Importe base</span><span>Estado</span>
+      </div>
+      <ul class="history-list">
+        @for (sale of rows; track sale.id) {
+          <li>
+            <a class="history-columns history-link"
+              [routerLink]="['/purchases', sale.id, sale.mode === 'cash' ? 'detail' : 'schedule']">
+              <span class="history-identity">
+                <strong>Compra #{{ sale.id }}</strong>
+                <small>{{ sale.mode === 'cash' ? 'Al contado' : sale.mode === 'single' ? 'Crédito · Pago único' : 'Crédito · Cuotas' }}</small>
+              </span>
+              <span class="history-date">
+                @if (sale.purchaseDate; as date) {
+                  <time [attr.datetime]="date">{{ date | date: 'dd/MM/yyyy' }}</time>
+                } @else {
+                  Fecha por confirmar
+                }
+              </span>
+              <strong class="history-amount">{{ sale.purchaseDate ? (sale.principal | currency: sale.currency) : '—' }}</strong>
+              <span class="history-state work-badge"
+                [class.is-paid]="sale.purchaseDate && sale.mode === 'cash'"
+                [class.is-next]="sale.purchaseDate && sale.mode !== 'cash'">
+                {{ !sale.purchaseDate ? 'Por finalizar' : sale.mode === 'cash' ? 'Pagada' : 'Financiada' }}
+              </span>
+              <span class="history-arrow" aria-hidden="true">›</span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="work-empty">Este cliente todavía no tiene compras registradas.</p>
+    }
+  </section>
+}

@@ -1,0 +1,23 @@
+@let term = due();
+<section class="work-surface next-payment"
+  [class.is-overdue]="term.dias < 0" [class.is-soon]="term.dias >= 0 && term.dias <= 3"
+  aria-labelledby="next-heading">
+  <div class="next-payment-heading">
+    <h2 id="next-heading">{{ term.dias < 0 ? 'Pago vencido' : 'Próximo pago' }}</h2>
+    <span class="work-badge" [class.is-late]="term.dias <= 3" [class.is-next]="term.dias > 3">
+      {{ dueLabel(term.dias) }}
+    </span>
+  </div>
+  @if (overdueCount() > 1) {
+    <p class="overdue-total">
+      {{ overdueCount() }} cuotas vencidas · {{ symbol() }} {{ overdueAmount() | number: '1.2-2' }}
+    </p>
+  }
+  <strong class="next-amount">{{ symbol() }} {{ term.importe | number: '1.2-2' }}</strong>
+  <p class="next-reference"><b>{{ term.tienda }}</b> · Crédito #{{ term.compraId }} · Cuota {{ term.numero }}</p>
+  <p class="next-date">
+    {{ term.dias < 0 ? 'Venció el' : 'Vence el' }}
+    <time [attr.datetime]="term.vence">{{ term.vence | date: "d 'de' MMMM 'de' y" }}</time>
+  </p>
+  <a mat-flat-button [routerLink]="['/cliente/reporte/detalle', term.compraId, 'cuota', term.id]">Ver cuota</a>
+</section>

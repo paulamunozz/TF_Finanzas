@@ -128,8 +128,7 @@ nav a.active {
   height: 56px;
   padding: 0 32px;
   border-bottom: 1px solid var(--ds-border);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
+  background: var(--ds-surface);
 }
 .topbar > div {
   display: grid;

@@ -4,7 +4,7 @@
     description="Consulta las ventas al contado y a crédito."
     ><a mat-flat-button routerLink="/purchases">Registrar compra</a></app-page-header
   >
-  <div class="history-table">
+  <div class="history-table" tabindex="0" role="region" aria-label="Compras registradas">
     <table class="data-table">
       <thead>
         <tr>
@@ -32,9 +32,9 @@
             <td>{{ purchase.principal | currency: purchase.currency }}</td>
             <td>
               @switch (purchase.mode) {
-                @case ('cash') { Al contado @if (purchase.purchaseDate) { · Pagada } }
-                @case ('single') { Pago único a crédito }
-                @default { {{ purchase.installments }} cuotas }
+                @case ('cash') { <span class="work-badge" [class.is-paid]="purchase.purchaseDate">Al contado @if (purchase.purchaseDate) { · Pagada }</span> }
+                @case ('single') { <span class="work-badge">Pago único</span> }
+                @default { <span class="work-badge is-next">{{ purchase.installments }} cuotas</span> }
               }
             </td>
             <td>

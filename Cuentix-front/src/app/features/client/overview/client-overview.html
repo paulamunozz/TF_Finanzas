@@ -1,0 +1,109 @@
+<header class="work-heading dashboard-heading">
+  <div>
+    <h1>{{ name ? 'Hola, ' + name : 'Tu resumen financiero' }}</h1>
+    @if (name) {
+      <p>Este es el resumen de tus créditos.</p>
+    }
+  </div>
+  @if (data.hasValue() && data.value().saldos.length > 1) {
+    <div class="ui-field currency-choice">
+      <span class="field-label">
+        <label for="overview-currency">Moneda</label>
+        <app-field-help field="Moneda" message="Los saldos y las cuotas se consultan por separado para cada moneda." />
+      </span>
+      <select id="overview-currency" [ngModel]="balance()?.id"
+        [attr.aria-describedby]="overdueElsewhere() ? 'other-currency-alert' : null"
+        (ngModelChange)="selected.set($event)">
+        @for (row of data.value().saldos; track row.id) {
+          <option [ngValue]="row.id">{{ row.moneda }} ({{ row.simbolo }})</option>
+        }
+      </select>
+    </div>
+  }
+</header>
+
+@if (data.error()) {
+  <div class="work-alert" role="alert">
+    No se pudo cargar tu resumen financiero.
+    <button mat-button type="button" (click)="data.reload()">Reintentar</button>
+  </div>
+} @else if (data.isLoading()) {
+  <p class="work-skeleton" role="status">Cargando tu resumen financiero…</p>
+} @else if (data.hasValue()) {
+  @let summary = data.value();
+  @let payments = summary.pagos;
+
+  @if (balance(); as row) {
+    @let percent = progress(row.programadoPagado, row.programado);
+    <div class="finance-top" [class.has-next]="row.proxima">
+      <section class="balance-panel" aria-labelledby="balance-heading">
+        @if (row.proxima) {
+          <h2 id="balance-heading">Saldo pendiente total</h2>
+          <strong class="balance-amount">{{ row.simbolo }} {{ row.pendiente | number: '1.2-2' }}</strong>
+          <p class="balance-note">Incluye la mora acumulada a hoy.</p>
+        } @else {
+          <h2 id="balance-heading" class="settled-heading">¡Estás al día!</h2>
+          <p class="balance-note">Ya pagaste todas tus cuotas en {{ row.moneda }}.</p>
+        }
+
+        <dl class="balance-details">
+          <div><dt>Total pagado</dt><dd>{{ row.simbolo }} {{ row.pagado | number: '1.2-2' }}</dd></div>
+          @if (row.montoOriginal !== null) {
+            <div><dt>Monto original</dt><dd>{{ row.simbolo }} {{ row.montoOriginal | number: '1.2-2' }}</dd></div>
+          }
+        </dl>
+
+        @if (row.programado > 0) {
+          <div class="balance-progress">
+            <label for="balance-progress">Avance del monto programado</label>
+            <strong>{{ percent | number: '1.0-1' }} %</strong>
+            <progress id="balance-progress" class="work-progress" max="100" [value]="percent"></progress>
+          </div>
+        }
+      </section>
+
+      @if (row.proxima; as term) {
+        <app-client-next-payment [due]="term" [symbol]="row.simbolo" [overdueCount]="row.vencidas"
+          [overdueAmount]="row.montoVencido" />
+      }
+    </div>
+
+    @if (overdueElsewhere()) {
+      <p id="other-currency-alert" class="currency-alert" role="status">
+        Tienes cuotas vencidas en otra moneda. Cambia la moneda para consultarlas.
+      </p>
+    }
+    @if (row.proxima) {
+      <dl class="overview-stats" aria-label="Estado de tus créditos">
+        <div><dt>Cuotas pendientes</dt><dd>{{ row.cuotasPendientes }}</dd></div>
+        <div><dt>Créditos activos</dt><dd>{{ row.creditosActivos }}</dd></div>
+        @if (row.vencidas === 0 && row.proxima.dias > 3) {
+          <div class="good-standing"><dt>Estado de pagos</dt><dd>Todo al día</dd></div>
+        }
+      </dl>
+    }
+  } @else {
+    <section class="work-surface overview-empty" aria-labelledby="empty-heading">
+      <h2 id="empty-heading">Aún no tienes créditos registrados</h2>
+      <p>Cuando financies una compra, aquí podrás consultar cuánto debes y cuándo vence tu primera cuota.</p>
+      <a mat-flat-button routerLink="/cliente/acuerdos">Ver mis acuerdos</a>
+    </section>
+  }
+
+  @if (balance() || payments.length || summary.movimientos.length) {
+    <div class="dashboard-lists" [class.has-credits]="balance()">
+      @if (balance(); as row) {
+        <app-client-credit-list [summary]="row" />
+      }
+      <app-client-recent-activity [payments]="payments" [purchases]="summary.movimientos" />
+    </div>
+  }
+
+  <nav class="quick-actions" aria-label="Acciones rápidas">
+    <a class="work-action" routerLink="/cliente/reporte">Mis compras <span aria-hidden="true">→</span></a>
+    @if (balance()) {
+      <a class="work-action" routerLink="/cliente/acuerdos">Mis acuerdos <span aria-hidden="true">→</span></a>
+    }
+    <a class="work-action" routerLink="/cliente/perfil">Mi perfil <span aria-hidden="true">→</span></a>
+  </nav>
+}

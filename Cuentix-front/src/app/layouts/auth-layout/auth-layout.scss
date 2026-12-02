@@ -1,35 +1,57 @@
 .auth-container {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--ds-background);
-  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(19rem, 0.85fr) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--ds-surface);
 }
+
+.auth-intro {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 2rem;
+  padding: clamp(1.5rem, 5vw, 5rem);
+  background: var(--ds-ink);
+  color: var(--ds-on-ink);
+}
+
+.auth-brand { display: flex; align-items: center; gap: 0.75rem; font-size: 1.35rem; }
+.auth-brand span {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: var(--ds-primary);
+  border-radius: var(--ds-radius-md);
+  font-weight: 700;
+}
+
+.auth-intro-copy { align-self: center; }
+.auth-intro-copy p {
+  max-width: 12ch;
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 4.7vw, 4.25rem);
+  line-height: 1.04;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+}
+.auth-intro-copy span { display: block; max-width: 32ch; color: var(--ds-on-ink-muted); }
 
 .auth-card {
-  width: 100%;
-  max-width: 440px;
-  background: var(--ds-surface);
-  padding: 32px;
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  box-shadow: var(--ds-shadow-md);
+  width: min(100% - 2rem, 29rem);
+  margin: auto;
+  padding: 2rem 0;
 }
 
-.auth-header {
-  text-align: center;
-  margin-bottom: 24px;
-
-  h1 {
-    color: var(--ds-primary);
-  }
-
-  p {
-    color: var(--ds-muted);
-  }
+.auth-help {
+  margin: 1.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ds-border);
 }
+.auth-help a { color: var(--ds-primary-hover); text-underline-offset: 0.2em; }
 
-.auth-header h1 {display:flex;gap:.6rem;align-items:center;color:var(--ds-foreground);font-size:1.35rem;}
-.auth-header h1 span {display:grid;place-items:center;width:2.1rem;height:2.1rem;background:var(--ds-primary);color:white;border-radius:var(--ds-radius-sm);}
-.auth-header {border-bottom:1px solid var(--ds-border);padding-bottom:1rem;}
+@media (max-width: 700px) {
+  .auth-container { display: block; }
+  .auth-intro { display: block; padding: 1rem; }
+  .auth-intro-copy { display: none; }
+  .auth-card { margin-inline: auto; }
+}

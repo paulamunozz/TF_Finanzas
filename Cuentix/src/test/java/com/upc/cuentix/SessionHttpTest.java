@@ -469,6 +469,36 @@ class SessionHttpTest {
     var ownedAccount = accounts.findById(accountId).orElseThrow();
     assertEquals(buyer.getId(), ownedAccount.getCliente().getId());
     assertEquals(shop.getId(), ownedAccount.getNegocio().getId());
+
+    String overviewUrl = "/api/cliente/resumen";
+    String historyUrl = overviewUrl + "/pagos";
+    assertEquals(403, send("GET", historyUrl, null, token).statusCode());
+    loginAs("11337799");
+    var overview = send("GET", overviewUrl, null, null);
+    assertEquals(200, overview.statusCode(), overview.body());
+    var dashboard = json.readTree(overview.body());
+    var balance = dashboard.get("saldos").get(0);
+    assertEquals(505.0, balance.get("pagado").doubleValue());
+    assertEquals(600.0, balance.get("montoOriginal").doubleValue());
+    assertEquals(1, balance.get("cuotasPendientes").intValue());
+    assertEquals(1, balance.get("vencidas").intValue());
+    assertEquals(2, balance.get("creditosCompletados").intValue());
+    assertEquals(balance.get("pendiente"), balance.get("montoVencido"));
+    assertEquals(nextPurchaseId, balance.get("creditos").get(0).get("id").intValue());
+
+    var history = send("GET", historyUrl, null, null);
+    assertEquals(200, history.statusCode(), history.body());
+    var payments = json.readTree(history.body()).get("pagos");
+    assertEquals(dashboard.get("pagos"), payments);
+    assertEquals(2, payments.size());
+    assertEquals(paidAt.toString(), payments.get(0).get("fecha").asString());
+    assertEquals(505.0, payments.get(0).get("importe").doubleValue()
+        + payments.get(1).get("importe").doubleValue());
+    assertEquals(400, send("GET", historyUrl + "?pagina=-1", null, null).statusCode());
+
+    client(user("11337800", role(2, "CLIENTE")));
+    loginAs("11337800");
+    assertTrue(json.readTree(send("GET", historyUrl, null, null).body()).get("pagos").isEmpty());
   }
 
   @Test

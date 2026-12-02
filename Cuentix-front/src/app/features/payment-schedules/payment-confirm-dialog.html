@@ -1,6 +1,6 @@
 <h2 mat-dialog-title>Registrar pago completo</h2>
 <mat-dialog-content>
-  <p>{{ data.clientName }} · Vencimiento {{ data.item.dueDate | date: 'dd/MM/yyyy' }}</p>
+  <p class="payment-context"><strong>{{ data.clientName }}</strong><span>Vencimiento {{ data.item.dueDate | date: 'dd/MM/yyyy' }}</span></p>
   <div class="help-field ui-field">
     <span class="field-label">
       <label for="effective-payment-date">Fecha efectiva</label>
@@ -21,6 +21,7 @@
     />
   </div>
   @if (quote(); as payment) {
+    <div class="payment-total" aria-live="polite"><span>Total a pagar</span><strong>{{ payment.total | currency: payment.currency }}</strong></div>
     <ul class="payment-lines" aria-label="Obligaciones incluidas">
       @for (line of payment.lines; track line.installmentId) {
         <li>
@@ -39,12 +40,9 @@
       <div>
         <dt>Capital</dt><dd>{{ payment.capital | currency: payment.currency }}</dd>
       </div>
-      <div>
-        <dt>Total a pagar</dt><dd><strong>{{ payment.total | currency: payment.currency }}</strong></dd>
-      </div>
     </dl>
   } @else if (quoteError()) {
-    <p role="alert">{{ quoteError() }} <button mat-button (click)="load(date)">Reintentar</button></p>
+    <p class="work-alert" role="alert">{{ quoteError() }} <button mat-button (click)="load(date)">Reintentar</button></p>
   } @else if (valid()) {
     <p role="status">Consultando obligaciones del vencimiento…</p>
   } @else {

@@ -2,8 +2,12 @@
 .panel-cliente {min-height:100vh;background:var(--ds-background);}
 .barra-superior {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem clamp(.6rem,4vw,3rem);background:var(--ds-surface);border-bottom:1px solid var(--ds-border);}
 .marca,.menu {display:flex;align-items:center;gap:.4rem;}
-.marca {font-size:1.15rem;font-weight:700;}
+.marca {font-size:1.15rem;font-weight:700;color:var(--ds-foreground);text-decoration:none;}
 .logo {display:grid;place-items:center;background:var(--ds-primary);color:white;border-radius:.4rem;width:2rem;height:2rem;}
 .menu a {padding:.7rem .6rem;text-decoration:none;font-size:.875rem;color:var(--ds-muted-foreground);border-radius:.4rem;}
 .menu a.activo,.menu a:hover {background:var(--ds-primary-subtle);color:var(--ds-primary-hover);}
-@media(max-width:400px){.barra-superior{gap:.25rem}.menu{gap:0}.menu a{padding:.7rem .4rem;}}
+.client-help-link {color:var(--ds-primary-hover);text-underline-offset:.2em;}
+@media (max-width: 640px) {
+  .menu {position:sticky;bottom:0;z-index:10;order:2;justify-content:space-between;width:100%;background:var(--ds-surface);}
+  .menu a {flex:1;text-align:center;white-space:nowrap;padding:.7rem .2rem;}
+}

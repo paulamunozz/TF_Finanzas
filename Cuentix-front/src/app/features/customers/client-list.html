@@ -66,7 +66,7 @@
   @if (state$ | async; as clients) {
   @let results = filtered(clients);
   <div class="table-wrap">
-    <table class="data-table">
+    <table class="data-table" aria-label="Cuentas de clientes">
       <thead>
         <tr>
           <th>Cliente</th>
@@ -75,7 +75,7 @@
           <th class="numeric">Disponible</th>
           <th>Plazo</th>
           <th>Corte / Pago</th>
-          <th><span class="sr-only">Acciones</span></th>
+          <th>Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -87,16 +87,16 @@
                   client.id }} · {{ client.active === false ? 'Inactiva' : 'Activa' }}</small></span>
             </div>
           </td>
-          <td>{{ client.dni }}</td>
-          <td>
+          <td data-label="DNI">{{ client.dni }}</td>
+          <td data-label="Tasa compensatoria">
             <b>{{ client.compensatoryRate }}% ·
               {{ client.rateType === 'TN' ? 'Nominal' : 'Efectiva' }}</b><small>{{ client.ratePeriod }}</small>
           </td>
-          <td class="numeric">
+          <td class="numeric" data-label="Disponible">
             <b>{{ (client.creditLine - (client.usedCredit ?? 0)) | currency: client.currency : 'symbol' : '1.2-2' }}</b><small>Línea {{ client.creditLine | currency:client.currency }}</small>
           </td>
-          <td>{{ client.maxMonths }} meses</td>
-          <td>{{ client.cutOffDay }} / {{ client.paymentDay }}</td>
+          <td data-label="Plazo">{{ client.maxMonths }} meses</td>
+          <td data-label="Corte / Pago">{{ client.cutOffDay }} / {{ client.paymentDay }}</td>
           <td>
             <div class="table-actions">
               <a mat-button [routerLink]="['/clients', client.id, 'payments']">Cronograma</a><button mat-icon-button

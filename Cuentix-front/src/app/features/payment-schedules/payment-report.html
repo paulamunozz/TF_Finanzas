@@ -1,38 +1,16 @@
 <section class="schedule">
   @if (cashPurchase(); as sale) {
-  <app-page-header [title]="'Detalle de compra · ' + sale.id" description="Venta al contado">
-    <a mat-stroked-button routerLink="/purchases/history">Volver a compras</a>
-  </app-page-header>
-  <div class="purchase-context">
-    <span><small>Cliente</small><b>{{ sale.clientName }}</b></span>
-    <span><small>Fecha de compra</small><b>{{ sale.purchaseDate | date: 'dd/MM/yyyy' }}</b></span>
-    @if (sale.purchaseDate) {
-    <span><small>Total pagado</small><b>{{ sale.principal | currency: sale.currency }}</b></span>
-    }
-    <span><small>Estado</small><b>{{ sale.purchaseDate ? 'Pagada' : 'Pendiente de finalizar' }}</b></span>
-  </div>
-  <h2>Productos adquiridos</h2>
-  <ul>
-    @for (product of sale.products; track $index) {
-    <li>{{ product.name }} · {{ product.quantity }} {{ product.unit }}</li>
-    } @empty {
-    <li>Sin productos registrados.</li>
-    }
-  </ul>
+  <app-cash-purchase-detail [purchase]="sale" />
   } @else if (state(); as result) {
   @if (result.data; as data) {
-  <app-page-header [title]="purchaseId ? 'Cronograma · ' + purchaseId : 'Cronograma de pagos'"
-    [description]="'Obligaciones financieras de ' + data.client.name"><a mat-stroked-button
+  <app-page-header [title]="purchaseId ? 'Cronograma · ' + purchaseId : 'Cronograma de pagos'">
+    <a mat-stroked-button
       [routerLink]="purchaseId ? ['/clients', data.client.id, 'payments'] : ['/clients']">{{
       purchaseId
       ? 'Cronograma del cliente'
       : 'Volver a clientes'
       }}</a></app-page-header>
-  <div class="account-context">
-    <b>{{ data.client.name }}</b><span>DNI {{ data.client.dni }}</span><span>{{ data.client.currency
-      }}</span><span>Disponible {{ (data.client.creditLine - (data.client.usedCredit ?? 0)) |
-      currency:data.client.currency }}</span>
-  </div>
+  <app-schedule-account-overview [client]="data.client" [purchases]="purchaseId ? undefined : data.purchases" />
   @if (purchaseId) {
   @for (purchase of data.purchases; track purchase.id) {
   <div class="purchase-context">
@@ -50,21 +28,16 @@
   </div>
   }
   }
-  @if (!purchaseId && accountSales().length) {
-  <h2>Compras al contado</h2>
-  <ul>
-    @for (sale of accountSales(); track sale.id) {
-    <li>
-      <a [routerLink]="['/purchases', sale.id, 'detail']">Compra {{ sale.id }}</a>
-      @if (sale.purchaseDate) {
-      · {{ sale.purchaseDate | date: 'dd/MM/yyyy' }} · {{ sale.principal | currency: sale.currency }} · Pagada
-      } @else {
-      · Pendiente de finalizar
-      }
-    </li>
-    }
-  </ul>
-  }
+  @if (!data.items.length) {
+    <section class="work-surface" aria-labelledby="empty-schedule-title">
+      <header class="work-section-heading">
+        <div>
+          <h2 id="empty-schedule-title">Sin cuotas registradas</h2>
+          <p>{{ purchaseId ? 'Las cuotas de esta compra aparecerán aquí.' : 'Las compras a crédito con cuotas aparecerán aquí.' }}</p>
+        </div>
+      </header>
+    </section>
+  } @else {
   <div class="schedule-metrics">
     <article>
       <span>Total programado</span><strong>{{ summary().scheduled | currency: data.client.currency
@@ -211,7 +184,7 @@
         </tr>
         } @empty {
         <tr>
-          <td colspan="10" class="empty">No hay cuotas que coincidan con los filtros.</td>
+          <td [attr.colspan]="purchaseId ? 12 : 8" class="empty">No hay cuotas que coincidan con los filtros.</td>
         </tr>
         }
       </tbody>
@@ -221,6 +194,7 @@
     {{ rows().length }} cuotas · Los indicadores corresponden al cronograma completo. Las
     obligaciones canceladas conservan su importe histórico.
   </p>
+  }
   } @else {
   <div class="empty" role="alert">
     {{ result.error }} <a routerLink="/clients">Volver a clientes</a>

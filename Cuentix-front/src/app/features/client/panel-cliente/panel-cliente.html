@@ -2,14 +2,15 @@
   <!-- Barra de navegación -->
   <header class="barra-superior">
     <!-- Logo Cuentix -->
-    <div class="marca">
-      <div class="logo">C</div>
+    <a class="marca" routerLink="/cliente/inicio">
+      <span class="logo" aria-hidden="true">C</span>
       <span>Cuentix</span>
-    </div>
+    </a>
 
     <!-- Opciones de navegación -->
-    <nav class="menu">
-      <a routerLink="/cliente/reporte" routerLinkActive="activo" ariaCurrentWhenActive="page"> Reporte </a>
+    <nav class="menu" aria-label="Mi cuenta">
+      <a routerLink="/cliente/inicio" routerLinkActive="activo" ariaCurrentWhenActive="page">Inicio</a>
+      <a routerLink="/cliente/reporte" routerLinkActive="activo" ariaCurrentWhenActive="page">Compras</a>
 
       <a routerLink="/cliente/acuerdos" routerLinkActive="activo" ariaCurrentWhenActive="page"> Acuerdos </a>
 
@@ -18,11 +19,11 @@
         routerLinkActive="activo" ariaCurrentWhenActive="page"
         class="perfil-boton"
         aria-label="Mi perfil"
-        title="Mi perfil"
       >
         Mi perfil
       </a>
     </nav>
+    <a class="client-help-link" routerLink="/ayuda">Ayuda</a>
   </header>
 
   <!-- Aquí se mostrarán las pantallas -->

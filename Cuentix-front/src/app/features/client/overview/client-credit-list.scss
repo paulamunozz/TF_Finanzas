@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.work-section-heading {
+  column-gap: var(--ds-space-3);
+  row-gap: var(--ds-space-1);
+}
+
+.work-action {
+  font-size: var(--ds-font-size-sm);
+  white-space: normal;
+}
+
+.credit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credit-row {
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border-block-start: 1px solid var(--ds-border);
+}
+
+.credit-heading,
+.credit-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--ds-space-1) var(--ds-space-3);
+}
+
+.credit-heading > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.credit-heading small {
+  display: block;
+}
+
+.credit-title {
+  color: var(--ds-foreground);
+  font-weight: var(--ds-font-weight-semibold);
+  text-decoration-color: var(--ds-input);
+  text-underline-offset: .2em;
+
+  &:hover { color: var(--ds-primary-hover); }
+}
+
+.credit-heading small,
+.credit-progress,
+.credit-footer {
+  color: var(--ds-muted-foreground);
+  font-size: var(--ds-font-size-sm);
+}
+
+.credit-progress,
+.credit-footer {
+  margin-block-start: var(--ds-space-3);
+}
+
+.credit-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--ds-space-2) var(--ds-space-4);
+}
+
+.credit-progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: .45rem;
+}
+
+.credit-footer strong {
+  color: var(--ds-foreground);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

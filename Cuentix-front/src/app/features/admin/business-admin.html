@@ -1,6 +1,9 @@
-<main class="admin-page"><header><strong>Cuentix</strong><button mat-button (click)="logout()">Cerrar sesión</button></header>
-<h1>Negocios</h1><button mat-flat-button (click)="edit()">Registrar negocio</button>
-@if(error()){<p role="alert">{{error()}} <button mat-button (click)="load()">Reintentar</button></p>}
+<header class="work-heading">
+  <div><h1>Negocios</h1><p>Gestiona los datos y el acceso de los comercios.</p></div>
+  <button mat-flat-button type="button" (click)="edit()">Registrar negocio</button>
+</header>
+@if (notice()) { <p role="status" class="work-empty">{{ notice() }}</p> }
+@if(error()){<p role="alert" class="work-alert">{{error()}} <button mat-button (click)="load()">Reintentar</button></p>}
 @if(draft; as d){<form #form="ngForm" (ngSubmit)="form.valid && save()" class="admin-form">
 <h2>{{ d.id ? 'Editar negocio' : 'Registrar negocio' }}</h2>
 <div class="help-field">
@@ -78,7 +81,47 @@
   <input id="business-password" name="password" type="password" autocomplete="new-password" minlength="8" [required]="!d.id" [(ngModel)]="d.contrasena">
 </div>
 <button mat-button type="button" (click)="draft=null">Cancelar</button><button mat-flat-button [disabled]="busy() || form.invalid || d.giroId == null || giros.isLoading() || !giros.hasValue() || !giros.value().length">Guardar</button></form>}
-@if(pending();as row){<p role="alert">¿{{row.estado?'Desactivar':'Reactivar'}} {{row.razonSocial}}? <button mat-button (click)="pending.set(null)">Cancelar</button><button mat-button [disabled]="busy()" (click)="toggle(row)">Confirmar</button></p>}
-@if(rows();as data){<div class="table-scroll"><table class="data-table"><thead><tr><th>Negocio</th><th>RUC</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
-@for(row of data;track row.id){<tr><td>{{row.razonSocial}}</td><td>{{row.ruc}}</td><td>{{row.estado?'Activo':'Inactivo'}}</td><td>@if(row.estado){<button mat-button (click)="edit(row)">Editar</button>}<button mat-button (click)="pending.set(row)">{{row.estado?'Desactivar':'Reactivar'}}</button></td></tr>}
-@empty{<tr><td colspan="4">Todavía no hay negocios registrados.</td></tr>}</tbody></table></div>}@else if(!error()){<p role="status">Cargando negocios…</p>}</main>
+@if(pending();as row){<div class="delete-confirm" role="group" aria-label="Confirmar cambio de acceso"><span>¿{{row.estado?'Desactivar':'Reactivar'}} {{row.razonSocial}}?</span> <button mat-button (click)="pending.set(null)">Cancelar</button><button mat-flat-button [disabled]="busy()" (click)="toggle(row)">Confirmar</button></div>}
+<section class="work-surface work-section" aria-label="Directorio de negocios">
+  <div class="work-filter">
+    <div class="ui-field work-search">
+      <span class="field-label"><label for="business-search">Buscar negocio</label>
+        <app-field-help field="Buscar negocio" message="Escribe el RUC o parte de la razón social." />
+      </span>
+      <input id="business-search" type="search" placeholder="Nombre o RUC" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(0)" />
+    </div>
+    <div class="ui-field">
+      <span class="field-label"><label for="business-state">Estado</label>
+        <app-field-help field="Estado" message="Selecciona si quieres consultar comercios activos o inactivos." />
+      </span>
+      <select id="business-state" [ngModel]="state()" (ngModelChange)="state.set($event); page.set(0)">
+        <option value="todos">Todos</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option>
+      </select>
+    </div>
+  </div>
+  @if (rows()) {
+    @if (visible().length) {
+      <div class="work-scroll" role="region" aria-label="Tabla de negocios" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th>Negocio</th><th>RUC</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>@for (row of visible(); track row.id) {
+            <tr><td><b>{{row.razonSocial}}</b></td><td>{{row.ruc}}</td>
+              <td><span class="work-badge" [class.is-paid]="row.estado">{{row.estado?'Activo':'Inactivo'}}</span></td>
+              <td>
+                @if (row.estado) { <button mat-button type="button" (click)="edit(row)">Editar</button> }
+                <button mat-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Más acciones para ' + row.razonSocial">⋯</button>
+                <mat-menu #menu="matMenu"><button mat-menu-item (click)="pending.set(row)">{{row.estado?'Desactivar':'Reactivar'}}</button></mat-menu>
+              </td>
+            </tr>
+          }</tbody>
+        </table>
+      </div>
+    } @else { <p class="work-empty">No hay negocios que coincidan con estos filtros.</p> }
+    @if (filtered().length > 10) {
+      <nav class="table-footer" aria-label="Paginación de negocios"><span>Página {{ page() + 1 }}</span><div>
+        <button mat-button [disabled]="page() === 0" (click)="page.set(page() - 1)">Anterior</button>
+        <button mat-button [disabled]="(page() + 1) * 10 >= filtered().length" (click)="page.set(page() + 1)">Siguiente</button>
+      </div></nav>
+    }
+  } @else if (!error()) { <p class="work-skeleton" role="status">Cargando negocios…</p> }
+</section>

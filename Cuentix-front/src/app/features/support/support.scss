@@ -1,0 +1,26 @@
+.support-card {
+  margin-block: 1rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  overflow-wrap: anywhere;
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+  }
+}
+
+.ticket-meta {
+  color: var(--ds-muted-foreground);
+}
+
+.ticket-message {
+  white-space: pre-wrap;
+}
+
+.support-pagination {
+  display: flex;
+  gap: 0.5rem;
+}

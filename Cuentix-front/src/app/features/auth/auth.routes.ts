@@ -6,6 +6,7 @@ export const PUBLIC_ROUTES: Routes = [
     path: '',
     component: AuthLayout,
     children: [
+      { path: 'acceso', loadComponent: () => import('./access-assistance').then(m => m.AccessAssistance) },
       {
         path: 'login',
         loadComponent: () => import('../client/login/login').then((m) => m.Login),

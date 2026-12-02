@@ -1,0 +1,65 @@
+.admin-layout {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.admin-navigation {
+  grid-row: 1 / -1;
+  padding: 1.2rem 0.85rem;
+  background: var(--ds-ink);
+  color: var(--ds-on-ink);
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.25rem 0.5rem 1.25rem;
+  color: inherit;
+  text-decoration: none;
+  font-size: 1.15rem;
+}
+
+.admin-brand span {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-primary);
+}
+
+.admin-navigation nav { display: grid; gap: 0.3rem; }
+.admin-navigation nav a {
+  display: block;
+  padding: 0.7rem 0.75rem;
+  border-radius: var(--ds-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.admin-navigation nav a:hover, .admin-navigation nav a.current { background: var(--ds-ink-hover); }
+.admin-navigation nav a.current { font-weight: 700; }
+
+.admin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem clamp(0.75rem, 3vw, 2rem);
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+  font-weight: 650;
+}
+
+.admin-main { width: min(100%, 82rem); padding: clamp(0.85rem, 3vw, 2rem); margin-inline: auto; }
+
+@media (max-width: 760px) {
+  .admin-layout { display: flex; flex-direction: column; }
+  .admin-top { order: -1; }
+  .admin-navigation { padding: 0.45rem 0.7rem; }
+  .admin-brand { display: none; }
+  .admin-navigation nav { display: flex; flex-wrap: wrap; }
+  .admin-navigation nav a { padding: 0.55rem 0.6rem; font-size: 0.8rem; }
+}

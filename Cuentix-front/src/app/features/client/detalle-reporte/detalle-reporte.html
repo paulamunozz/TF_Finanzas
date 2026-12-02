@@ -1,69 +1,46 @@
-<section class="client-page">
-  <div class="encabezado-detalle">
-    <h1>Detalle de compra</h1>
-    <a routerLink="/cliente/reporte" class="boton-volver">Volver al reporte</a>
-  </div>
-  @if (cargando()) {
-    <p role="status">Cargando compra...</p>
-  } @else if (error()) {
-    <p role="alert">{{ error() }}</p>
-  }
-  @if (detalle(); as d) {
-    <h2>{{ d.tienda }}</h2>
-    @if (d.fecha && d.total !== null) {
-      <p>{{ d.moneda }} {{ d.total | number: '1.2-2' }} · {{ d.fecha | date: 'dd/MM/yyyy' }}</p>
-    }
-    @switch (d.modalidad) {
-      @case ('cash') {
-        <p>Al contado · {{ d.fecha && d.total !== null ? 'Pagada' : 'Pendiente de finalizar' }}</p>
-      }
-      @case ('single') { <p>Pago único a crédito</p> }
-      @default { <p>{{ d.meses }} cuotas</p> }
-    }
-    <h2>Productos adquiridos</h2>
-    <ul>
-      @for (p of d.productos; track p.id) {
-        <li>{{ p.nombre }}: {{ p.cantidad }} {{ p.unidad }}</li>
-      } @empty {
-        <li>Sin productos registrados.</li>
-      }
-    </ul>
-    @if (d.modalidad !== 'cash') {
-    <h2>Cuotas</h2>
-    <div class="tabla-responsive">
-      <table>
-        <thead>
-          <tr>
-            <th>Número</th>
-            <th>Vencimiento</th>
-            <th>Importe</th>
-            <th>Estado</th>
-            <th>Detalle</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (c of d.cuotas; track c.id) {
-            <tr>
-              <td>{{ c.numero }}</td>
-              <td>{{ c.fechaVencimiento | date: 'dd/MM/yyyy' }}</td>
-              <td>{{ d.moneda }} {{ c.total | number: '1.2-2' }}</td>
-              <td>
-                <span class="status-badge" [class]="'status-badge ' + status(c)">
-                  {{ labels[status(c)] || (status(c) === 'paid' ? 'Pagada' : status(c) === 'overdue' ? 'Vencida' : 'Pendiente') }}
-                </span>
-              </td>
-              <td>
-                <a mat-button [routerLink]="['/cliente/reporte/detalle', d.id, 'cuota', c.id]">Ver cuota</a>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="5">Sin cuotas registradas para esta compra.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+<header class="work-heading">
+  <div><h1>Detalle de compra</h1>@if (detalle(); as d) { <p>{{ d.tienda }} @if (d.fecha) { · {{ d.fecha | date:'dd/MM/yyyy' }} }</p> }</div>
+  <a mat-stroked-button routerLink="/cliente/reporte">Volver a compras</a>
+</header>
+@if (cargando()) {
+  <p class="work-skeleton" role="status">Cargando compra…</p>
+} @else if (error()) {
+  <p class="work-alert" role="alert">{{ error() }}</p>
+} @else if (detalle(); as d) {
+  <section class="work-surface work-metrics" aria-label="Resumen de compra">
+    <div class="work-metric"><span>Importe de la compra</span>
+      <strong>{{ d.total === null ? 'Pendiente' : (d.moneda + ' ' + (d.total | number:'1.2-2')) }}</strong>
     </div>
-    }
+    <div class="work-metric"><span>Modalidad</span>
+      <strong>{{ d.modalidad === 'cash' ? 'Al contado' : d.modalidad === 'single' ? 'Pago único' : d.meses + ' cuotas' }}</strong>
+    </div>
+  </section>
+  @if (d.modalidad !== 'cash') {
+    <section class="work-surface work-section">
+      <header class="work-section-heading"><div><h2>Calendario de cuotas</h2><p>Revisa el importe y el estado de cada vencimiento.</p></div></header>
+      <ol class="client-timeline">
+        @for (term of timeline(); track term.id) {
+          @let state = status(term);
+          <li [class.timeline-late]="state === 'overdue'" [class.timeline-paid]="state === 'paid'" [class.timeline-next]="next() === term.id">
+            <span class="timeline-node" aria-hidden="true">{{ state === 'paid' ? '✓' : state === 'overdue' ? '!' : term.numero }}</span>
+            <div class="timeline-term">
+              <div><strong>Cuota {{ term.numero }}</strong><small>Vence {{ term.fechaVencimiento | date:'dd/MM/yyyy' }}</small></div>
+              <span class="work-badge" [class.is-paid]="state === 'paid'" [class.is-late]="state === 'overdue'" [class.is-next]="next() === term.id">
+                {{ state === 'paid' ? 'Pagada' : state === 'overdue' ? 'Vencida' : next() === term.id ? 'Próxima' : 'Pendiente' }}
+              </span>
+              <strong>{{ d.moneda }} {{ term.total | number:'1.2-2' }}</strong>
+              <a class="work-action" [routerLink]="['/cliente/reporte/detalle', d.id, 'cuota', term.id]">Ver cuota</a>
+            </div>
+          </li>
+        } @empty { <li class="work-empty">Aún no hay cuotas registradas para esta compra.</li> }
+      </ol>
+    </section>
   }
-</section>
+  <section class="work-surface work-section">
+    <header class="work-section-heading"><h2>Productos adquiridos</h2></header>
+    <ul class="purchase-items">
+      @for (item of d.productos; track item.id) { <li><b>{{ item.nombre }}</b><span>{{ item.cantidad }} {{ item.unidad }}</span></li> }
+      @empty { <li>Sin productos registrados.</li> }
+    </ul>
+  </section>
+}

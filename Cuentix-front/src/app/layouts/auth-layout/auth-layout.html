@@ -1,10 +1,13 @@
 <div class="auth-container">
-  <div class="auth-card">
-    <div class="auth-header">
-      <h1><span aria-hidden="true">C</span>Cuentix</h1>
-      
+  <aside class="auth-intro">
+    <div class="auth-brand"><span aria-hidden="true">C</span><strong>Cuentix</strong></div>
+    <div class="auth-intro-copy">
+      <p>Créditos y pagos bajo control.</p>
+      <span>Consulta tus compras y vencimientos o gestiona la cartera de tu negocio.</span>
     </div>
-
+  </aside>
+  <main class="auth-card">
     <router-outlet />
-  </div>
+    <p class="auth-help"><a routerLink="/ayuda">Centro de ayuda</a></p>
+  </main>
 </div>

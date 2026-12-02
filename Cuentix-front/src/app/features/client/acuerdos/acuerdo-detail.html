@@ -10,11 +10,10 @@
   }
   @if (acuerdo(); as a) {
     <h2>{{ a.tienda }}</h2>
+    <div class="work-metric"><span>Línea de crédito</span><strong>{{ a.moneda }} {{ a.linea | number: '1.2-2' }}</strong></div>
     <dl>
       <dt>Tasa</dt>
       <dd>{{ a.tasa === null ? 'No disponible' : a.tasa + '%' }} {{ a.tipoTasa }}</dd>
-      <dt>Línea de crédito</dt>
-      <dd>{{ a.moneda }} {{ a.linea | number: '1.2-2' }}</dd>
       <dt>Plazo máximo</dt>
       <dd>{{ a.meses }} meses</dd>
       <dt>Día de corte</dt>

@@ -8,7 +8,9 @@ export const CLIENT_ROUTES: Routes = [
     data: { roles: [2] },
     loadComponent: () => import('./panel-cliente/panel-cliente').then((m) => m.PanelCliente),
     children: [
-      { path: '', redirectTo: 'reporte', pathMatch: 'full' },
+      { path: '', redirectTo: 'inicio', pathMatch: 'full' },
+      { path: 'inicio', loadComponent: () => import('./overview/client-overview').then(m => m.ClientOverview) },
+      { path: 'pagos', loadComponent: () => import('./payments/client-payment-history').then(m => m.ClientPaymentHistory) },
       { path: 'reporte', loadComponent: () => import('./reporte/reporte').then((m) => m.Reporte) },
       {
         path: 'reporte/detalle/:purchaseId',

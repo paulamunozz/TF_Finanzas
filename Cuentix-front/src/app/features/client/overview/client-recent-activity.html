@@ -1,0 +1,26 @@
+<section class="work-surface activity-section" aria-labelledby="activity-heading">
+  <header class="work-section-heading">
+    <h2 id="activity-heading">Pagos recientes</h2>
+    @if (payments().length) {
+      <a class="work-action" routerLink="/cliente/pagos">Ver historial completo <span aria-hidden="true">→</span></a>
+    }
+  </header>
+  @if (payments().length) {
+    <app-client-payment-list [payments]="payments()" />
+  } @else {
+    <p class="work-empty">Aún no tienes pagos de cuotas registrados.</p>
+    @if (purchases().length) {
+      <div class="purchases-preview">
+        <h3>Compras recientes</h3>
+        <ul>
+          @for (item of purchases(); track item.id) {
+            <li><a [routerLink]="['/cliente/reporte/detalle', item.id]">
+              <span><b>{{ item.tienda }}</b><small>{{ item.fecha | date: 'd MMM y' }} · {{ item.modalidad === 'cash' ? 'Al contado' : 'Crédito' }}</small></span>
+              <strong>{{ item.simbolo }} {{ item.importe | number: '1.2-2' }}</strong>
+            </a></li>
+          }
+        </ul>
+      </div>
+    }
+  }
+</section>

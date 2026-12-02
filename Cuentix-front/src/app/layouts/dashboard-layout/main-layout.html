@@ -1,5 +1,5 @@
-<div class="app-shell" [class.collapsed]="collapsed()">
-  <aside class="sidebar" [class.open]="menuOpen()">
+<div class="app-shell" [class.collapsed]="collapsed()" (keydown.escape)="closeMenu()">
+  <aside id="business-navigation" class="sidebar" [class.open]="menuOpen()">
     <a class="brand" routerLink="/dashboard" (click)="closeMenu()"
       ><span class="brand-mark">C</span><span>Cuentix</span></a
     >
@@ -20,6 +20,7 @@
       <a routerLink="/cortes" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()"
         >Listados al corte</a
       >
+      <a routerLink="/ayuda" (click)="closeMenu()">Ayuda</a>
     </nav>
     <button type="button" class="cerrarsesion-button" (click)="logout()">Cerrar sesión</button>
     <div class="sidebar-foot">
@@ -32,7 +33,8 @@
   }
   <div class="workspace">
     <header class="topbar">
-      <button class="menu-button" type="button" aria-label="Abrir menú" (click)="toggleMenu()">
+      <button class="menu-button" type="button" [attr.aria-label]="menuOpen() ? 'Cerrar menú' : 'Abrir menú'"
+        aria-controls="business-navigation" [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
         ☰
       </button>
       <div><b>Gestión de compras y créditos</b></div>
