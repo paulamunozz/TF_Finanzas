@@ -3,6 +3,7 @@
 ## Despliegue en AWS
 
 El [roadmap de despliegue](deploy/aws/ROADMAP.md) explica cómo publicar Cuentix por IP en una única EC2 con Docker Compose y PostgreSQL privado en Amazon RDS.
+El [roadmap de despliegue](deploy/aws/ROADMAP.md) explica cómo publicar Cuentix por IP en una única EC2 con Docker Compose y PostgreSQL privado en Amazon RDS.
 
 ## Probar la integración con Docker
 
