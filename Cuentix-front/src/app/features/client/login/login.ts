@@ -2,13 +2,13 @@ import { FieldHelp } from '../../../shared/ui/field-help/field-help';
 import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
-import { AuthService } from '../../../core/services/auth.service';
+import { AuthService, homeForRole } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [FieldHelp, FormsModule],
+  imports: [FieldHelp, FormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -23,6 +23,7 @@ export class Login {
   error: string = '';
   aviso: string = '';
   cargando: boolean = false;
+  protected showPassword = false;
 
   // INICIAR SESIÓN
   iniciarSesion(): void {
@@ -49,7 +50,7 @@ export class Login {
         this.cargando = false;
         this.error = '';
 
-        this.router.navigate([usuario.rolId === 1 ? '/admin/negocios' : usuario.rolId === 2 ? '/cliente/reporte' : '/dashboard']);
+        this.router.navigate([homeForRole(usuario.rolId)]);
 
         // Notificar a Angular que debe actualizar la pantalla
         this.cdr.markForCheck();

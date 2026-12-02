@@ -1,9 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReporteService, DetalleCompra } from '../../../core/services/reporte.service';
 import { MatButtonModule } from '@angular/material/button';
-import { statusLabels } from '../../../financial-engine/domain/schedule-domain';
+import { installmentStatus } from '../../../financial-engine/domain/schedule-domain';
 @Component({
   selector: 'app-detalle-reporte',
   imports: [DecimalPipe, DatePipe, RouterLink, MatButtonModule],
@@ -14,7 +14,10 @@ export class DetalleReporte {
   detalle = signal<DetalleCompra | null>(null);
   error = signal('');
   cargando = signal(true);
-  protected readonly labels = statusLabels;
+  protected readonly timeline = computed(() =>
+    [...(this.detalle()?.cuotas ?? [])].sort((a, b) => a.numero - b.numero),
+  );
+  protected readonly next = computed(() => this.timeline().find(term => this.status(term) === 'pending')?.id);
   constructor() {
     const id = inject(ActivatedRoute).snapshot.paramMap.get('purchaseId')!;
     inject(ReporteService)
@@ -31,26 +34,12 @@ export class DetalleReporte {
       });
   }
 
-  protected status(cuota: DetalleCompra['cuotas'][number]): 'paid' | 'overdue' | 'pending' {
-  if (cuota.cancelado) {
-    return 'paid';
+  protected status(cuota: DetalleCompra['cuotas'][number]) {
+    return cuota.fechaVencimiento
+      ? installmentStatus({
+          cancelled: cuota.cancelado,
+          dueDate: cuota.fechaVencimiento.slice(0, 10),
+        })
+      : cuota.cancelado ? 'paid' : 'pending';
   }
-
-  if (cuota.fechaVencimiento) {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-
-    // Soporta formato ISO (YYYY-MM-DD...)
-    const fechaStr = String(cuota.fechaVencimiento).split('T')[0];
-    const [anio, mes, dia] = fechaStr.split('-').map(Number);
-    const vencimiento = new Date(anio, mes - 1, dia);
-
-    if (vencimiento < hoy) {
-      return 'overdue';
-    }
-  }
-
-  return 'pending';
-}
-
 }

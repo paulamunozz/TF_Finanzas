@@ -1,0 +1,54 @@
+<header class="work-heading">
+  <div><h1>Operaciones</h1><p>Supervisa la cartera, los negocios y los cobros registrados.</p></div>
+  <a mat-flat-button routerLink="/admin/negocios" [queryParams]="{ nuevo: 1 }">Registrar negocio</a>
+</header>
+@if (data.error()) {
+  <p class="work-alert" role="alert">No se pudo cargar la consola. <button mat-button (click)="data.reload()">Reintentar</button></p>
+} @else if (data.isLoading()) {
+  <div class="work-skeleton" role="status">Cargando indicadores operativos…</div>
+} @else if (data.hasValue()) {
+  @let total = data.value().indicadores;
+  <section class="work-surface work-metrics" aria-label="Indicadores operativos">
+    <div class="work-metric"><span>Créditos por cobrar</span><strong>{{ total.creditos }}</strong><a class="work-action" routerLink="/admin/cartera">Ver cartera</a></div>
+    <div class="work-metric"><span>Cuotas vencidas</span><strong>{{ total.vencidas }}</strong><a class="work-action" routerLink="/admin/cartera" [queryParams]="{ estado: 'vencida' }">Revisar vencidas</a></div>
+    <div class="work-metric"><span>Negocios activos</span><strong>{{ total.negocios }}</strong><a class="work-action" routerLink="/admin/negocios">Gestionar negocios</a></div>
+    <div class="work-metric"><span>Usuarios activos</span><strong>{{ total.usuarios }}</strong><a class="work-action" routerLink="/admin/usuarios" [queryParams]="{ estado: 'activo' }">Ver usuarios</a></div>
+  </section>
+
+  @if (total.pendientes) {
+    <section class="work-surface work-section workload">
+      <header class="work-section-heading">
+        <div><h2>Cuotas por atender</h2><p>{{ total.vencidas }} de {{ total.pendientes }} cuotas sin pagar están vencidas.</p></div>
+        <a mat-stroked-button routerLink="/admin/cartera" [queryParams]="{ estado: total.vencidas ? 'vencida' : 'pendiente' }">Ver cuotas</a>
+      </header>
+      <progress class="work-progress" [max]="total.pendientes" [value]="total.vencidas" aria-label="Cuotas vencidas del total pendiente"></progress>
+    </section>
+  }
+
+  <div class="operations-grid work-section">
+    <section class="work-surface">
+      <header class="work-section-heading"><div><h2>Cartera por moneda</h2><p>Pendiente programado y cobrado este mes.</p></div></header>
+      @if (data.value().importes.length) {
+        <div class="work-scroll" tabindex="0" role="region" aria-label="Montos por moneda">
+          <table class="data-table">
+            <thead><tr><th>Moneda</th><th class="numeric">Pendiente sin mora</th><th class="numeric">Cobrado</th></tr></thead>
+            <tbody>@for (row of data.value().importes; track $index) {
+              <tr><td>{{ row.moneda }}</td><td class="numeric">{{ row.simbolo }} {{ row.pendiente | number:'1.2-2' }}</td><td class="numeric">{{ row.simbolo }} {{ row.cobrado | number:'1.2-2' }}</td></tr>
+            }</tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="work-empty">Todavía no existen cuotas registradas.</p>
+      }
+    </section>
+    <section class="work-surface">
+      <header class="work-section-heading"><div><h2>Cobros recientes</h2><p>Recibos ordenados por fecha de pago.</p></div></header>
+      <ul class="receipt-list">
+        @for (row of data.value().cobros; track row.id) {
+          <li><span><b>{{ row.negocio }}</b><small>Recibo {{ row.id }} · {{ row.fecha | date:'dd/MM/yyyy' }}</small></span>
+            <strong>{{ row.simbolo }} {{ row.importe | number:'1.2-2' }}</strong></li>
+        } @empty { <li class="work-empty">Todavía no hay recibos registrados.</li> }
+      </ul>
+    </section>
+  </div>
+}

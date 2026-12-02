@@ -1,7 +1,7 @@
 <section class="client-page">
     <div class="encabezado-detalle">
     <h1>Detalle de cuota</h1>
-    <a [routerLink]="['/cliente/reporte/detalle', compra()?.id]" class="boton-volver">Volver al compra</a>
+    <a [routerLink]="['/cliente/reporte/detalle', compra()?.id]" class="boton-volver">Volver a la compra</a>
   </div>
   @if (cargando()) {
     <p role="status">Cargando cuota...</p>
@@ -9,21 +9,24 @@
     <p role="alert">{{ error() }}</p>
   }
   @if (detalle(); as d) {
-    <h2>{{ compra()?.tienda }}</h2>
-    <h2>Cuota {{ d.numero }}</h2>
+    @let state = status(d);
+    <div class="work-heading">
+      <div><h2>Cuota {{ d.numero }}</h2><p>{{ compra()?.tienda }} · Vence {{ d.fechaVencimiento | date: 'dd/MM/yyyy' }}</p></div>
+      <span class="work-badge" [class.is-paid]="state === 'paid'" [class.is-late]="state === 'overdue'">
+        {{ state === 'paid' ? 'Pagada' : state === 'overdue' ? 'Vencida' : 'Pendiente' }}
+      </span>
+    </div>
+    <div class="work-metric">
+      <span>{{ d.cancelado ? 'Total pagado' : 'Total a pagar' }}</span>
+      <strong>{{ compra()?.moneda }} {{ d.total | number: '1.2-2' }}</strong>
+    </div>
     <dl>
-      <dt>Vencimiento</dt>
-      <dd>{{ d.fechaVencimiento | date: 'dd/MM/yyyy' }}</dd>
       <dt>Interés</dt>
       <dd>{{ d.interes | number: '1.2-2' }}</dd>
       <dt>Amortización</dt>
       <dd>{{ d.amortizacion | number: '1.2-2' }}</dd>
       <dt>Mora</dt>
       <dd>{{ d.mora | number: '1.2-2' }}</dd>
-      <dt>Total a pagar</dt>
-      <dd>{{ compra()?.moneda }} {{ d.total | number: '1.2-2' }}</dd>
-      <dt>Estado</dt>
-      <dd>{{ labels[status(d)] || (status(d) === 'paid' ? 'Pagada' : status(d) === 'overdue' ? 'Vencida' : 'Pendiente') }}</dd>
     </dl>
   }
 </section>

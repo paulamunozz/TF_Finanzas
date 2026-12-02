@@ -17,10 +17,15 @@ import {
   statusLabels,
 } from '../../financial-engine/domain/schedule-domain';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { CashPurchaseDetail } from './cash-purchase-detail';
 import { PaymentConfirmDialog, type PaymentDialogData, type PaymentReceipt } from './payment-confirm-dialog';
+import { ScheduleAccountOverview } from './schedule-account-overview';
 @Component({
   selector: 'app-payment-report',
-  imports: [FieldHelp, CurrencyPipe, DatePipe, FormsModule, RouterLink, MatButtonModule, PageHeader],
+  imports: [
+    FieldHelp, CurrencyPipe, DatePipe, FormsModule, RouterLink, MatButtonModule,
+    PageHeader, CashPurchaseDetail, ScheduleAccountOverview,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-report.html',
   styleUrl: './payment-report.scss',
@@ -55,11 +60,8 @@ export class PaymentReport {
     ),
   );
   protected readonly purchaseFilter = signal('');
-  protected readonly accountSales = computed(() =>
-    this.state()?.data?.purchases.filter((purchase) => purchase.mode === 'cash') ?? [],
-  );
   protected readonly cashPurchase = computed(() =>
-    this.accountSales().find((sale) => sale.id === this.purchaseId),
+    this.state()?.data?.purchases.find((sale) => sale.mode === 'cash' && sale.id === this.purchaseId),
   );
   protected readonly statusFilter = signal('');
   protected readonly from = signal('');

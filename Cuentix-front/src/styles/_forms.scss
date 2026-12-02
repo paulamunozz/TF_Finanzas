@@ -21,7 +21,8 @@
   gap: 6px;
 }
 .ui-field input,
-.ui-field select {
+.ui-field select,
+.ui-field textarea {
   width: 100%;
   min-width: 0;
   height: 44px;
@@ -36,12 +37,21 @@
     border-color 150ms,
     box-shadow 150ms;
 }
+.ui-field textarea {
+  display: block;
+  height: auto;
+  min-height: 6.5rem;
+  padding: 12px;
+  resize: vertical;
+}
 .ui-field input:hover,
-.ui-field select:hover {
+.ui-field select:hover,
+.ui-field textarea:hover {
   border-color: var(--ds-muted);
 }
 .ui-field input:focus,
-.ui-field select:focus {
+.ui-field select:focus,
+.ui-field textarea:focus {
   outline: none;
   border-color: var(--ds-primary);
   box-shadow: 0 0 0 3px var(--ds-accent);
@@ -57,7 +67,8 @@
 .ui-field [readonly] {
   background: var(--ds-background);
 }
-.ui-field input::placeholder {
+.ui-field input::placeholder,
+.ui-field textarea::placeholder {
   color: var(--ds-disabled);
 }
 .field-hint,
@@ -100,7 +111,8 @@ option {
 }
 @media (prefers-reduced-motion: reduce) {
   .ui-field input,
-  .ui-field select {
+  .ui-field select,
+  .ui-field textarea {
     transition: none;
   }
 }

@@ -1,0 +1,101 @@
+<main class="help-page">
+  <header class="help-nav">
+    <div class="help-brand">
+      <span class="brand-mark" aria-hidden="true">C</span>
+      <span class="brand-name">Cuentix</span>
+      <span class="help-location">Centro de ayuda</span>
+    </div>
+    <a mat-stroked-button class="back-link" [routerLink]="back()">
+      <span aria-hidden="true">←</span> {{ signedIn() ? 'Volver a mi panel' : 'Volver al inicio' }}
+    </a>
+  </header>
+
+  <section class="help-hero" aria-labelledby="help-title">
+    <div class="hero-copy">
+      <h1 id="help-title">¿En qué podemos ayudarte?</h1>
+      <p>Resuelve dudas sobre tu cuenta, compras y pagos.</p>
+      <a href="ayuda#soporte">Contactar con soporte <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-art" aria-hidden="true"></div>
+  </section>
+
+  <div class="help-grid">
+    <app-help-assistant class="help-panel" />
+
+    <section id="soporte" class="help-panel" tabindex="-1" aria-labelledby="support-title">
+      <header class="panel-heading">
+        <span class="panel-icon" aria-hidden="true">✉</span>
+        <div>
+          <h2 id="support-title">Soporte técnico</h2>
+          <p>El administrador te responderá por correo.</p>
+        </div>
+      </header>
+
+      <div class="contact-body">
+        @if (checkingSession()) {
+          <p class="contact-notice" role="status">Comprobando tu sesión…</p>
+        } @else if (sessionUnavailable()) {
+          <p class="contact-notice notice-error" role="alert">No se pudo verificar tu sesión. Recarga la página para intentarlo de nuevo.</p>
+        } @else if (!signedIn()) {
+          <p class="contact-notice">Inicia sesión para enviar una solicitud al equipo de soporte.</p>
+          <a mat-flat-button class="send-button" routerLink="/auth/login">Iniciar sesión <span aria-hidden="true">→</span></a>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="submit()">
+            <div class="ui-field contact-field">
+              <span class="field-label">
+                <label for="support-email">Correo de contacto</label>
+                <app-field-help field="Correo de contacto" message="Usa un correo que puedas consultar. Por ejemplo, nombre@ejemplo.com." />
+              </span>
+              @let emailError = fieldError('correo');
+              <input id="support-email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com"
+                formControlName="correo" maxlength="254" required
+                [attr.aria-invalid]="emailError ? 'true' : null"
+                [attr.aria-describedby]="emailError ? 'support-email-error' : null" />
+              @if (emailError) {
+                <p id="support-email-error" class="field-error" role="alert">{{ emailError }}</p>
+              }
+            </div>
+
+            <div class="ui-field contact-field">
+              <span class="field-label">
+                <label for="support-subject">Asunto</label>
+                <app-field-help field="Asunto" message="Resume el problema en una frase. Por ejemplo, Error al confirmar una compra." />
+              </span>
+              @let subjectError = fieldError('asunto');
+              <input id="support-subject" placeholder="Ej. No puedo confirmar una compra" formControlName="asunto"
+                maxlength="120" required [attr.aria-invalid]="subjectError ? 'true' : null"
+                [attr.aria-describedby]="subjectError ? 'support-subject-error' : null" />
+              @if (subjectError) {
+                <p id="support-subject-error" class="field-error" role="alert">{{ subjectError }}</p>
+              }
+            </div>
+
+            <div class="ui-field contact-field">
+              <span class="field-label">
+                <label for="support-message">Descripción</label>
+                <app-field-help field="Descripción" message="Indica la pantalla, qué hiciste y qué mensaje viste. Evita incluir contraseñas o datos financieros personales." />
+              </span>
+              @let messageError = fieldError('mensaje');
+              <textarea id="support-message" placeholder="Cuéntanos qué ocurrió" formControlName="mensaje"
+                rows="4" maxlength="2000" required [attr.aria-invalid]="messageError ? 'true' : null"
+                [attr.aria-describedby]="messageError ? 'support-message-error' : null"></textarea>
+              @if (messageError) {
+                <p id="support-message-error" class="field-error" role="alert">{{ messageError }}</p>
+              }
+            </div>
+
+            <button mat-flat-button class="send-button" type="submit" [disabled]="sending()">
+              {{ sending() ? 'Enviando…' : 'Enviar solicitud' }} <span aria-hidden="true">→</span>
+            </button>
+          </form>
+        }
+        @if (error()) {
+          <p class="contact-notice notice-error" role="alert">{{ error() }}</p>
+        }
+        @if (ticketId(); as id) {
+          <p class="contact-notice notice-success" role="status">Solicitud ({{ id }}) registrada. Recibirás la respuesta en tu correo de contacto.</p>
+        }
+      </div>
+    </section>
+  </div>
+</main>

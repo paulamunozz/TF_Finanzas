@@ -167,7 +167,7 @@
     </div><span>{{ filtered().length }} productos</span>
   </div>
   @if (!loading() && !error()) {
-    <div class="table" tabindex="0" aria-label="Catálogo de productos y servicios">
+    <div class="table" tabindex="0" role="region" aria-label="Catálogo de productos y servicios">
       <table class="data-table"><thead><tr>
         <th>Producto o servicio</th><th>Modalidad</th><th class="numeric">Contado</th>
         <th class="numeric">A crédito</th><th>Estado</th><th>Acciones</th>
@@ -178,7 +178,7 @@
           <span><b>{{product.name}}</b><small>{{product.brand || product.description || product.unit}}</small></span></div></td>
           <td>{{product.installmentsAllowed ? 'Contado y crédito en uno o varios pagos' : 'Contado y pago único a crédito'}}</td>
           <td class="numeric">{{product.cashPrice | number:'1.2-2'}}</td><td class="numeric">{{product.creditPrice | number:'1.2-2'}}</td>
-          <td>{{product.active === false ? 'Inactivo' : 'Activo'}}</td>
+          <td><span class="work-badge" [class.is-paid]="product.active !== false">{{product.active === false ? 'Inactivo' : 'Activo'}}</span></td>
           <td><button mat-button [matMenuTriggerFor]="menu" [attr.aria-label]="'Acciones de '+product.name">Acciones</button>
           <mat-menu #menu="matMenu">@if(product.active === false){
             <button mat-menu-item (click)="activate(product.id)">Reactivar</button>

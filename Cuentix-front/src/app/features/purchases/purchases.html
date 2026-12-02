@@ -136,8 +136,8 @@
       </div>
     </section>
   </main>
-  <aside class="summary">
-    <h2>Resumen de compra</h2>
+  <aside class="summary" aria-labelledby="purchase-summary-title">
+    <h2 id="purchase-summary-title">Resumen de compra</h2>
     <div>
       <span>Subtotal</span><b>{{ total() | currency: currency() }}</b>
     </div>
@@ -152,7 +152,9 @@
         <div><span>Interés de gracia</span><b>{{ q.graceInterest | currency:currency() }}</b></div>
         <div><span>Disponible después</span><b>{{ q.availableAfter | currency:currency() }}</b></div>
       }
-      <div class="total"><span>{{ cash() ? 'Total al contado' : 'Total financiado' }}</span><strong>{{ q.total | currency:q.currency }}</strong></div>
+      <div class="total" role="status"><span>{{ cash() ? 'Total al contado' : 'Total financiado' }}</span><strong>{{ q.total | currency:q.currency }}</strong></div>
+    } @else if (total() <= 0) {
+      <small>Selecciona al menos un producto para cotizar.</small>
     }
     @if (!cash() && total() > available()) {
       <p class="error">

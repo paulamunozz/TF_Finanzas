@@ -17,7 +17,7 @@
 } @else if (result(); as data) {
   <section class="statement-sheet">
     <header><h2>Ventas al contado del mes</h2></header>
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Ventas al contado agrupadas por moneda">
       <table class="data-table">
         <thead>
           <tr><th>Moneda</th><th class="numeric">Ventas</th><th class="numeric">Total cobrado</th></tr>
@@ -45,7 +45,7 @@
         </div>
         <strong>Total emitido · {{ total(report.entries) | currency: report.currency }}</strong>
       </header>
-      <div class="table-scroll">
+      <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'Cuotas de ' + report.customer">
         <table class="data-table">
           <thead>
             <tr>
@@ -74,15 +74,16 @@
                 <td class="numeric">{{ total([entry]) | currency: report.currency }}</td>
                 <td class="numeric">
                   @if (entry.paidLate !== null) {
-                    {{ entry.paidLate | currency: report.currency }}
+                    <span class="work-badge is-paid">Pagada</span>
                     @if (entry.paidAt) { <div><small>{{ entry.paidAt | date: 'dd/MM/yyyy' }}</small></div> }
+                    @if (entry.paidLate > 0) { <small>Mora cobrada {{ entry.paidLate | currency: report.currency }}</small> }
                   } @else {
-                    <span>Pendiente</span>
+                    <span class="work-badge">Pendiente</span>
                   }
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="8">Sin obligaciones exigibles en este corte.</td></tr>
+              <tr><td colspan="9">Sin obligaciones exigibles en este corte.</td></tr>
             }
           </tbody>
         </table>

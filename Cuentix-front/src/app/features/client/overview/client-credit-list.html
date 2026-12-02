@@ -1,0 +1,46 @@
+@let row = summary();
+<section class="work-surface credit-section" aria-labelledby="credits-heading">
+  <header class="work-section-heading">
+    <div>
+      <h2 id="credits-heading">{{ row.creditosActivos ? 'Mis créditos' : 'Créditos completados' }}</h2>
+      @if (!row.creditosActivos) {
+        <p>{{ row.creditosCompletados }} {{ row.creditosCompletados === 1 ? 'crédito pagado' : 'créditos pagados' }}</p>
+      }
+    </div>
+    <a class="work-action" routerLink="/cliente/reporte" [queryParams]="{ modalidad: 'credito' }">Ver todos los créditos <span aria-hidden="true">→</span></a>
+  </header>
+  <ul class="credit-list">
+    @for (credit of row.creditos; track credit.id) {
+      @let advancement = progress(credit.programadoPagado, credit.programado);
+      <li class="credit-row">
+        <div class="credit-heading">
+          <div>
+            <a class="credit-title" [routerLink]="['/cliente/reporte/detalle', credit.id]">{{ credit.tienda }}</a>
+            <small>Crédito #{{ credit.id }}
+              @if (credit.montoOriginal !== null) {
+                · {{ row.simbolo }} {{ credit.montoOriginal | number: '1.2-2' }} original
+              }
+            </small>
+          </div>
+          <span class="work-badge" [class.is-paid]="!credit.proximaFecha" [class.is-late]="credit.vencidas > 0">
+            {{ !credit.proximaFecha ? 'Pagado' : credit.vencidas ? 'Con atraso' : 'Al día' }}
+          </span>
+        </div>
+        <div class="credit-progress">
+          <span>{{ credit.cuotasPagadas }} de {{ credit.cuotasTotales }} cuotas pagadas</span>
+          <span>{{ advancement | number: '1.0-1' }} %</span>
+          <progress class="work-progress" max="100" [value]="advancement"
+            [attr.aria-label]="'Avance del monto programado del crédito ' + credit.id"></progress>
+        </div>
+        @if (credit.proximaFecha) {
+          <div class="credit-footer">
+            <span>{{ credit.vencidas ? 'Venció el' : 'Vence el' }}
+              <time [attr.datetime]="credit.proximaFecha">{{ credit.proximaFecha | date: 'd MMM y' }}</time>
+            </span>
+            <strong>{{ row.simbolo }} {{ credit.pendiente | number: '1.2-2' }} pendientes</strong>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</section>

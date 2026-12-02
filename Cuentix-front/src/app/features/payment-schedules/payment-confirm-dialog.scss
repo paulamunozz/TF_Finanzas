@@ -11,6 +11,20 @@ p {
   display: grid;
   gap: 8px;
 }
+.payment-context { display: flex; gap: 0.3rem 0.85rem; flex-wrap: wrap; }
+.payment-context strong { color: var(--ds-foreground); }
+.payment-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-ink);
+  color: var(--ds-on-ink);
+}
+.payment-total strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 input {
   height: 44px;
   padding: 0 12px;
@@ -34,6 +48,8 @@ dl {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+  border-bottom: 1px solid var(--ds-border);
+  padding-block: 0.45rem;
 }
 dl div {
   display: flex;

@@ -3,8 +3,7 @@
   font-family: var(--ds-font-family);
 }
 .perfil-contenedor {
-  max-width: 48rem;
-  margin: auto;
+  max-width: 52rem;
 }
 .tarjeta-perfil {
   background: var(--ds-surface);
@@ -16,7 +15,7 @@
   display: grid;
   grid-template-columns: 8rem 1fr;
   gap: 1rem;
-  padding: 1rem 0;
+  padding: 0.8rem 0;
   border-bottom: 1px solid var(--ds-border);
 }
 .etiqueta {

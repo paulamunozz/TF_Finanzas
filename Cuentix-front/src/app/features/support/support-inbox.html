@@ -1,0 +1,28 @@
+<section>
+  <app-page-header title="Solicitudes de soporte">
+    <a mat-stroked-button routerLink="/admin/negocios">Volver a Negocios</a>
+  </app-page-header>
+  @if (failed()) {
+    <p role="alert">No se pudieron cargar las solicitudes.</p>
+    <button mat-stroked-button type="button" (click)="load(page())">Reintentar</button>
+  } @else if (loading()) {
+    <p role="status">Cargando solicitudes…</p>
+  } @else if (data(); as result) {
+    @for (ticket of result.items; track ticket.id) {
+      <article class="support-card">
+        <h2>{{ ticket.asunto }}</h2>
+        <p class="ticket-meta">Solicitud {{ ticket.id }} · {{ ticket.creadaEn | date: 'dd/MM/yyyy HH:mm' : '-0500' }}</p>
+        <p class="ticket-message">{{ ticket.mensaje }}</p>
+        <a [href]="replyLink(ticket.correo)">Responder a {{ ticket.correo }}</a>
+      </article>
+    } @empty {
+      <p>Aún no hay solicitudes de soporte.</p>
+    }
+    @if (page() > 0 || result.siguiente) {
+      <nav class="support-pagination" aria-label="Páginas de solicitudes">
+        <button mat-stroked-button type="button" [disabled]="page() === 0" (click)="load(page() - 1)">Anterior</button>
+        <button mat-stroked-button type="button" [disabled]="!result.siguiente" (click)="load(page() + 1)">Siguiente</button>
+      </nav>
+    }
+  }
+</section>

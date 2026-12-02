@@ -5,6 +5,7 @@
 @use './styles/utilities';
 @use './styles/forms';
 @use './styles/_refinement.scss';
+@use './styles/workspace';
 @import '@fontsource-variable/inter/index.css';
 :focus-visible { outline: 3px solid var(--ds-primary); outline-offset: 3px; }
 .admin-page { max-width: var(--ds-container); margin: auto; padding: clamp(1rem, 4vw, 3rem); }

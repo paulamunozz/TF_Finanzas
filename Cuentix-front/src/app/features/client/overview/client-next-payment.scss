@@ -1,0 +1,65 @@
+:host {
+  display: grid;
+  min-width: 0;
+}
+
+.next-payment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(var(--ds-space-4), 2.5vw, var(--ds-space-6));
+}
+
+.next-payment.is-soon {
+  border-inline-start: 3px solid var(--ds-warning);
+}
+
+.next-payment.is-overdue {
+  border-inline-start: 3px solid var(--ds-destructive);
+}
+
+.next-payment-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2) var(--ds-space-3);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--ds-font-size-lg);
+}
+
+.next-amount {
+  display: block;
+  margin-block-start: var(--ds-space-3);
+  font-size: clamp(1.65rem, 3vw, 2.45rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ds-font-weight-semibold);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+
+.overdue-total,
+.next-reference,
+.next-date {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.overdue-total {
+  margin-block-start: var(--ds-space-3);
+  color: var(--ds-late-text);
+  font-weight: var(--ds-font-weight-semibold);
+}
+
+.next-reference { color: var(--ds-muted-foreground); }
+.next-date { margin-block-end: var(--ds-space-4); }
+.next-date time { font-weight: var(--ds-font-weight-semibold); }
+.next-payment a { margin-block-start: auto; }
+
+@media (max-width: 600px) {
+  .next-payment a { width: 100%; }
+}

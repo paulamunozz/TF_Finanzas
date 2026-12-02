@@ -9,11 +9,10 @@
 }
 .metrics article,
 .card {
-  padding: 24px;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
   border: 1px solid var(--ds-border);
   border-radius: 14px;
   background: var(--ds-surface);
-  box-shadow: var(--ds-shadow-sm);
 }
 .metric-icon {
   display: grid;
@@ -34,6 +33,7 @@
   display: block;
   font-size: 30px;
   letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
 }
 .metrics small {
   display: block;

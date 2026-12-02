@@ -1,45 +1,43 @@
-<section class="client-page">
-  <h1>Reporte de compras</h1>
-  <p>Consulta tus compras al contado y a crédito por tienda.</p>
-  @if (cargando()) {
-    <p role="status">Cargando compras...</p>
-  } @else if (error()) {
-    <p role="alert">{{ error() }}</p>
-  } @else if (!filas().length) {
-    <p>No tienes compras registradas.</p>
-  } @else {
-    <div class="tabla-responsive">
-      <table>
-        <thead>
-          <tr>
-            <th>Tienda</th>
-            <th>Fecha</th>
-            <th>Importe</th>
-            <th>Modalidad</th>
-            <th>Detalle</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (fila of filas(); track fila.id) {
-            <tr>
-              <td>{{ fila.tienda }}</td>
-              <td>{{ fila.fecha ? (fila.fecha | date:'dd/MM/yyyy') : 'Pendiente de finalizar' }}</td>
-              <td>
-                {{ fila.moneda }}
-                {{ fila.total === null ? 'Pendiente' : (fila.total | number: '1.2-2') }}
-              </td>
-              <td>
-                @switch (fila.modalidad) {
-                  @case ('cash') { Al contado @if (fila.fecha && fila.total !== null) { · Pagada } }
-                  @case ('single') { Pago único a crédito }
-                  @default { {{ fila.meses }} cuotas }
-                }
-              </td>
-              <td><a [routerLink]="['/cliente/reporte/detalle', fila.id]">Ver compra</a></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-</section>
+<header class="work-heading">
+  <div><h1>Reporte de compras</h1><p>Consulta los importes y cronogramas de tus compras.</p></div>
+  <a mat-stroked-button routerLink="/cliente/inicio">Volver a inicio</a>
+</header>
+@if (cargando()) {
+  <p class="work-skeleton" role="status">Cargando compras…</p>
+} @else if (error()) {
+  <p class="work-alert" role="alert">{{ error() }} <button mat-button (click)="load()">Reintentar</button></p>
+} @else {
+  <section class="work-surface" aria-label="Historial de compras">
+    @if (filas().length) {
+      <div class="work-filter">
+        <div class="ui-field work-search">
+          <span class="field-label"><label for="history-search">Buscar comercio</label>
+            <app-field-help field="Buscar comercio" message="Escribe parte del nombre del comercio donde compraste." />
+          </span>
+          <input id="history-search" type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Nombre del comercio" />
+        </div>
+        <div class="ui-field">
+          <span class="field-label"><label for="history-mode">Modalidad</label>
+            <app-field-help field="Modalidad" message="Filtra por compras al contado, a crédito en un pago o en cuotas." />
+          </span>
+          <select id="history-mode" [ngModel]="mode()" (ngModelChange)="mode.set($event)">
+            <option value="">Todas</option><option value="credito">Todos los créditos</option>
+            <option value="cash">Al contado</option>
+            <option value="single">Pago único</option><option value="installments">En cuotas</option>
+          </select>
+        </div>
+        @if (query() || mode()) { <button mat-button (click)="query.set(''); mode.set('')">Limpiar</button> }
+      </div>
+    }
+    <ul class="client-history">
+      @for (item of filtered(); track item.id) {
+        <li>
+          <span><b>{{ item.tienda }}</b><small>{{ item.fecha ? (item.fecha | date:'dd/MM/yyyy') : 'Pendiente de finalizar' }}</small></span>
+          <span class="work-badge">{{ item.modalidad === 'cash' ? 'Al contado' : item.modalidad === 'single' ? 'Pago único' : item.meses + ' cuotas' }}</span>
+          <strong>{{ item.total === null ? 'Pendiente' : item.moneda + ' ' + (item.total | number:'1.2-2') }}</strong>
+          <a class="work-action" [routerLink]="['/cliente/reporte/detalle',item.id]">Ver compra</a>
+        </li>
+      } @empty { <li class="work-empty">{{ filas().length ? 'No encontramos compras con estos filtros.' : 'No tienes compras registradas.' }}</li> }
+    </ul>
+  </section>
+}

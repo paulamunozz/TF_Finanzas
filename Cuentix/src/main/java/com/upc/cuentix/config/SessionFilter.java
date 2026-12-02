@@ -49,10 +49,10 @@ public class SessionFilter extends OncePerRequestFilter {
     }
     int rol = u.getRol().getId();
     boolean own = p.startsWith("/api/cliente/");
+    boolean shared = Set.of("/api/auth/session", "/api/logout", "/api/support").contains(p);
     if ((p.startsWith("/api/admin/") && rol != 1) || (own && rol != 2)
         || (!own
-            && !p.equals("/api/auth/session")
-            && !p.equals("/api/logout")
+            && !shared
             && rol != 1
             && rol != 3)) {
       fail(res, 403, "Recurso no autorizado");

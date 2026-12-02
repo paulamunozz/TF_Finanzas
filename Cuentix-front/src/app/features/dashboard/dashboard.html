@@ -69,18 +69,18 @@
     <article class="card">
       <header>
         <div>
-          <h2>Próximos vencimientos</h2>
-          <p>Cuotas pendientes ordenadas por fecha</p>
+          <h2>Cuotas por atender</h2>
+          <p>Vencimientos pendientes, desde el más antiguo.</p>
         </div>
       </header>
-      @for (item of upcoming(); track item.id) {
+      @for (item of attention(); track item.id) {
       <a class="due-row" [routerLink]="['/installments', item.id]"><span class="avatar">{{ item.clientName.slice(0,
           2).toUpperCase() }}</span><span><b>{{ item.clientName }}</b><small>{{ item.dueDate | date: 'dd/MM/yyyy'
-            }}</small></span><strong>{{
+            }} · {{ item.dueDate < today ? 'Vencida' : item.dueDate === today ? 'Vence hoy' : 'Pendiente' }}</small></span><strong>{{
           item.installmentAmount + item.lateAmount | currency: selected.code : selected.simbolo
           }}</strong><span aria-hidden="true">→</span></a>
       } @empty {
-      <p class="empty">No hay próximos vencimientos.</p>
+      <p class="empty">No hay cuotas por atender en esta moneda.</p>
       }
     </article>
   </div>

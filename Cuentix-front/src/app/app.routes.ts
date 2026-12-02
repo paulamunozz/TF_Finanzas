@@ -1,8 +1,7 @@
 import { Routes } from '@angular/router';
-import { sessionGuard } from './core/services/session.guard';
 export const routes: Routes = [
-  {path: 'admin/negocios', canActivate: [sessionGuard], data: {roles: [1]},
-    loadComponent: () => import('./features/admin/business-admin').then(m => m.BusinessAdmin)},
+  { path: 'ayuda', loadComponent: () => import('./features/support/help-page').then(m => m.HelpPage) },
+  { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
   { path: 'login', redirectTo: 'auth/login', pathMatch: 'full' },
   { path: 'registro', redirectTo: 'auth/register', pathMatch: 'full' },
   {
