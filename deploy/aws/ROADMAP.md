@@ -1,6 +1,6 @@
 # Roadmap para desplegar Cuentix en AWS
 
-Cuentix se abre por HTTPS en la IP elástica de una EC2. Docker Compose ejecuta Nginx con Angular y Spring Boot en esa instancia. Nginx reenvía `/api/` a Spring. Spring se conecta por TLS a RDS PostgreSQL 17 en subredes privadas. SSH y HTTPS quedan accesibles desde la IP pública autorizada. El puerto 80 permite la validación de Let’s Encrypt y redirige las demás solicitudes a HTTPS.
+Cuentix se abre por HTTPS en la IP elástica de una EC2. Docker Compose ejecuta Nginx con Angular y Spring Boot en esa instancia. Nginx reenvía `/api/` a Spring. Spring se conecta por TLS a RDS PostgreSQL 17 en subredes privadas. HTTPS acepta conexiones desde Internet y SSH está limitado a la IP autorizada. El puerto 80 permite la validación de Let’s Encrypt y redirige las demás solicitudes a HTTPS.
 
 ## 1. Preparar tu equipo
 
@@ -15,7 +15,7 @@ key="$HOME/.ssh/$key_name"
 access_cidr="$(curl -fsS https://checkip.amazonaws.com)/32"
 
 aws sts get-caller-identity --region "$region"
-printf 'Acceso autorizado desde %s\n' "$access_cidr"
+printf 'Acceso SSH autorizado desde %s\n' "$access_cidr"
 ```
 
 Si aún no tienes una llave registrada en esa región, créala e importa únicamente su parte pública. Para reutilizar una llave registrada, asigna su nombre a `key_name` y la ruta a su archivo privado a `key`.
@@ -95,7 +95,7 @@ bash deploy/aws/release.sh "$ip" "$key" HEAD
 
 El script envía la revisión confirmada de Git por SSH. La EC2 construye las dos imágenes, aplica las migraciones pendientes y arranca Docker Compose. En la primera publicación Certbot emite un certificado de Let’s Encrypt para la IP elástica. La publicación comprueba que cargue la página de acceso por HTTPS y que `/api/auth/session` devuelva `401` sin sesión. [Certificados para direcciones IP](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)
 
-Abre `https://<IP-EC2>/auth/login` desde la red autorizada. Consulta la contraseña inicial de Cuentix con el comando siguiente. Entra con el usuario `admin-cuentix` y registra el primer negocio desde la consola.
+Abre `https://<IP-EC2>/auth/login` en el navegador. Consulta la contraseña inicial de Cuentix con el comando siguiente. Entra con el usuario `admin-cuentix` y registra el primer negocio desde la consola.
 
 ```bash
 ssh -i "$key" "ec2-user@$ip" 'sudo sed -n "s/^CUENTIX_ADMIN_PASSWORD=//p" /opt/cuentix/deployment.env'

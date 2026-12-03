@@ -5,7 +5,7 @@ Parameters:
   AccessCidr:
     Type: String
     AllowedPattern: '([0-9]{1,3}\.){3}[0-9]{1,3}/(3[0-2]|2[4-9])'
-    Description: IPv4 pública o rango autorizado para SSH y HTTPS, por ejemplo 203.0.113.10/32.
+    Description: IPv4 pública o rango autorizado para SSH, por ejemplo 203.0.113.10/32.
   SshKeyName:
     Type: AWS::EC2::KeyPair::KeyName
   InstanceType:
@@ -93,7 +93,7 @@ Resources:
       SecurityGroupIngress:
         - {IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref AccessCidr}
         - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
-        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: !Ref AccessCidr}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
   DatabaseSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
