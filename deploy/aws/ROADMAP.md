@@ -1,6 +1,6 @@
 # Roadmap para desplegar Cuentix en AWS
 
-La IP elástica de una EC2 abre Cuentix. Docker Compose ejecuta Nginx con Angular y Spring Boot en esa instancia. Nginx reenvía `/api/` a Spring. Spring se conecta por TLS a RDS PostgreSQL 17 en subredes privadas. SSH y HTTP quedan accesibles desde la IP pública autorizada.
+Cuentix se abre por HTTPS en la IP elástica de una EC2. Docker Compose ejecuta Nginx con Angular y Spring Boot en esa instancia. Nginx reenvía `/api/` a Spring. Spring se conecta por TLS a RDS PostgreSQL 17 en subredes privadas. HTTPS acepta conexiones desde Internet y SSH está limitado a la IP autorizada. El puerto 80 permite la validación de Let’s Encrypt y redirige las demás solicitudes a HTTPS.
 
 ## 1. Preparar tu equipo
 
@@ -15,7 +15,7 @@ key="$HOME/.ssh/$key_name"
 access_cidr="$(curl -fsS https://checkip.amazonaws.com)/32"
 
 aws sts get-caller-identity --region "$region"
-printf 'Acceso autorizado desde %s\n' "$access_cidr"
+printf 'Acceso SSH autorizado desde %s\n' "$access_cidr"
 ```
 
 Si aún no tienes una llave registrada en esa región, créala e importa únicamente su parte pública. Para reutilizar una llave registrada, asigna su nombre a `key_name` y la ruta a su archivo privado a `key`.
@@ -43,6 +43,8 @@ db_master=$(openssl rand -hex 24)
 ```
 
 Si el stack ya existe, reutiliza su contraseña de RDS en `db_master`. El archivo temporal de parámetros se elimina al finalizar el comando. [Parámetros protegidos de CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/parameters-section-structure.html)
+
+Para migrar una instalación anterior por HTTP, detén su contenedor web con `sudo docker stop cuentix-aws-frontend-1` antes de aplicar el cambio de red. Si la instalación ya usa HTTPS, continúa con el contenedor en ejecución.
 
 ```bash
 (
@@ -91,15 +93,9 @@ Guarda la contraseña maestra de RDS en tu gestor de contraseñas y limpia la va
 bash deploy/aws/release.sh "$ip" "$key" HEAD
 ```
 
-El script envía la revisión confirmada de Git por SSH. La EC2 construye las dos imágenes, aplica las migraciones pendientes y arranca Docker Compose. La publicación comprueba que cargue la página de acceso y que `/api/auth/session` devuelva `401` sin sesión.
+El script envía la revisión confirmada de Git por SSH. La EC2 construye las dos imágenes, aplica las migraciones pendientes y arranca Docker Compose. En la primera publicación Certbot emite un certificado de Let’s Encrypt para la IP elástica. La publicación comprueba que cargue la página de acceso por HTTPS y que `/api/auth/session` devuelva `401` sin sesión. [Certificados para direcciones IP](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)
 
-Abre `http://<IP-EC2>/auth/login` desde la red autorizada. El acceso directo por IP usa HTTP. Para iniciar sesión a través de un enlace cifrado, mantén abierto este túnel SSH y navega a `http://127.0.0.1:4200/auth/login`.
-
-```bash
-ssh -i "$key" -N -L 127.0.0.1:4200:127.0.0.1:80 "ec2-user@$ip"
-```
-
-En otra terminal, consulta la contraseña inicial de Cuentix. Entra con el usuario `admin-cuentix` y registra el primer negocio desde la consola.
+Abre `https://<IP-EC2>/auth/login` en el navegador. Consulta la contraseña inicial de Cuentix con el comando siguiente. Entra con el usuario `admin-cuentix` y registra el primer negocio desde la consola.
 
 ```bash
 ssh -i "$key" "ec2-user@$ip" 'sudo sed -n "s/^CUENTIX_ADMIN_PASSWORD=//p" /opt/cuentix/deployment.env'
@@ -111,5 +107,6 @@ ssh -i "$key" "ec2-user@$ip" 'sudo sed -n "s/^CUENTIX_ADMIN_PASSWORD=//p" /opt/c
 2. Comprueba los contenedores con `ssh -i "$key" "ec2-user@$ip" 'sudo docker ps'`. Si falla algo, consulta `sudo docker logs --tail 100 <contenedor>` en EC2.
 3. Cada migración queda registrada con su suma de verificación en RDS. Las nuevas versiones deben añadir archivos SQL. Si un despliegue falla al arrancar, el script intenta volver a las imágenes anteriores. RDS conserva las migraciones confirmadas.
 4. El primer despliegue inicializa una RDS vacía. Si tienes datos existentes que quieras trasladar, prepara una copia y verifica su versión siguiendo el [manual de migraciones](../../docs/integracion/ejecucion.md). Toma un snapshot de RDS antes de migraciones sobre datos de producción.
+5. En EC2, comprueba la próxima renovación con `sudo systemctl list-timers cuentix-tls.timer`. Consulta ejecuciones anteriores con `sudo journalctl -u cuentix-tls.service --no-pager -n 30`. El temporizador comprueba la renovación dos veces al día y Nginx recarga el certificado desde el disco.
 
 La EC2 es el único servidor de aplicación. Los reinicios de la instancia pueden interrumpir el acceso temporalmente. RDS mantiene los datos fuera del disco de EC2.

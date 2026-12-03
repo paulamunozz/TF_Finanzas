@@ -4,6 +4,7 @@ umask 077
 
 source_dir=$1
 revision=$2
+public_ip=$3
 
 base=/opt/cuentix
 release_dir="$base/releases/$revision"
@@ -26,6 +27,7 @@ if [[ ! -d $release_dir ]]; then
 fi
 
 export CUENTIX_RELEASE=$revision
+export CUENTIX_PUBLIC_IP=$public_ip CUENTIX_TLS_DIR="$base/tls"
 export CUENTIX_DB_APP_USER=cuentix_app CUENTIX_ADMIN_USER=admin-cuentix
 export CUENTIX_DB_APP_PASSWORD CUENTIX_ADMIN_PASSWORD
 export CUENTIX_RUNTIME_ENV="$base/runtime.env" CUENTIX_RDS_CA="$base/rds-ca.pem"
@@ -48,19 +50,24 @@ bash "$release_dir/deploy/aws/migrate.sh"
 PGUSER=$CUENTIX_DB_APP_USER PGPASSWORD=$CUENTIX_DB_APP_PASSWORD psql -X -qAt \
   -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM public.rol' >/dev/null
 unset PGUSER PGPASSWORD DB_MASTER_PASSWORD CUENTIX_DB_APP_USER CUENTIX_DB_APP_PASSWORD CUENTIX_ADMIN_USER CUENTIX_ADMIN_PASSWORD
+bash "$release_dir/deploy/aws/tls.sh" issue "$public_ip"
 
+connect_to="$public_ip:443:127.0.0.1:443"
 if ! docker compose -f "$compose_file" up -d --no-build --wait --wait-timeout 180 ||
-    ! curl --fail --silent --show-error --max-time 10 http://127.0.0.1/auth/login --output /dev/null ||
-    [[ $(curl --silent --show-error --max-time 10 http://127.0.0.1/api/auth/session --output /dev/null --write-out '%{http_code}') != 401 ]]; then
+    ! curl --fail --silent --show-error --max-time 10 --connect-to "$connect_to" "https://$public_ip/auth/login" --output /dev/null ||
+    [[ $(curl --silent --show-error --max-time 10 --connect-to "$connect_to" "https://$public_ip/api/auth/session" --output /dev/null --write-out '%{http_code}') != 401 ]]; then
   docker compose -f "$compose_file" ps -a
   previous=$(readlink "$base/current" || true)
   if [[ -n $previous && $previous != "$release_dir" ]]; then
     echo 'La nueva revisión no arrancó. Se intentará restablecer la revisión anterior.' >&2
-    CUENTIX_RELEASE=${previous##*/} docker compose -f "$previous/deploy/aws/compose.yaml" \
+    CUENTIX_RELEASE=${previous##*/} docker compose -f "$compose_file" \
       up -d --no-build --wait --wait-timeout 180
   fi
   exit 1
 fi
 
 ln -sfn -- "$release_dir" "$base/current"
+install -m 0644 "$release_dir/deploy/aws/cuentix-tls."{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now cuentix-tls.timer
 docker compose -f "$compose_file" ps

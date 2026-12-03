@@ -1,0 +1,10 @@
+[Unit]
+Description=Comprobar la renovación HTTPS de Cuentix dos veces al día
+
+[Timer]
+OnCalendar=*-*-* 00,12:20:00
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
