@@ -89,7 +89,7 @@ export class Purchases {
       this.http.post<PurchaseQuote>(`${this.api}/business/purchases/quote`, request).subscribe({
         next: quote => {
           this.quotedRequest = JSON.stringify(request);
-          this.requestKey = request.mode === 'cash' ? crypto.randomUUID() : undefined;
+          this.requestKey = crypto.randomUUID();
           this.quote.set(quote);
           this.saving.set(false);
         },
@@ -112,8 +112,8 @@ export class Purchases {
           this.router.navigate(['/purchases', p.id, p.mode === 'cash' ? 'detail' : 'schedule']);
         },
         error: (e) => {
-          // A lost response may follow a successful cash sale. Retry with the same confirmation key.
-          if (request.mode === 'cash' && (e.status === 0 || e.status >= 500)) {
+          // The server may already have saved the purchase when a response is lost.
+          if (e.status === 0 || e.status >= 500) {
             this.error.set('No se pudo verificar la confirmación. Vuelve a intentar con la misma compra.');
           } else {
             this.quote.set(null);

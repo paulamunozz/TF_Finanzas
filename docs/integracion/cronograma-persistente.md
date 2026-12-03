@@ -15,6 +15,9 @@ La compra valida los productos y el crédito, persiste sus ítems y cuotas y res
 en una transacción que bloquea la cuenta. El cobro toma el mismo bloqueo, valida el importe
 y liquida todas las obligaciones pendientes del vencimiento. Un reintento con la misma clave
 y datos devuelve el recibo original. Las cuotas guardan la fecha efectiva y la mora cobrada.
+La confirmación con clave de compra permite recuperar la misma venta al contado o al crédito
+si se pierde la respuesta. Cada ítem confirmado conserva el nombre, la unidad y el precio
+unitario pactados. Para ítems anteriores a V9 el precio histórico queda sin registro.
 
 El cierre mantiene el importe emitido. Cuando se registra un pago, incorpora el importe de mora
 cobrado junto a la fecha efectiva. Un registro incorporado después de emitir el cierre se

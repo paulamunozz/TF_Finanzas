@@ -89,7 +89,7 @@ public class BusinessApplicationService {
       String description, String brand, String supplier, String imageUrl, Boolean installmentsAllowed,
       Boolean active, Integer unitId) {}
 
-  public record PurchasedProduct(String name, Integer quantity, String unit) {}
+  public record PurchasedProduct(String name, Integer quantity, String unit, BigDecimal unitPrice) {}
 
   public record PurchaseView(
       String id,
@@ -414,9 +414,10 @@ public class BusinessApplicationService {
         .map(
             i ->
                 new PurchasedProduct(
-                    i.getProducto().getNombre(),
+                    i.nombreRegistrado(),
                     i.getCantidad(),
-                    i.getProducto().getUnidadMedida().getNombre()))
+                    i.unidadRegistrada(),
+                    i.getPrecioUnitarioPactado()))
         .toList();
   }
 
@@ -578,12 +579,13 @@ public class BusinessApplicationService {
   public PurchaseView createPurchase(PurchaseRequest d) {
     CuentaCredito account = lockPurchaseAccount(d.accountId());
     var quantities = quantitiesFrom(d.items());
-    if ("cash".equals(d.mode())) {
-      if (d.requestKey() == null || d.expected() == null)
-        throw new IllegalArgumentException("Indique la cotización y la clave de confirmación");
-      validateCashMonths(d);
+    boolean cash = "cash".equals(d.mode());
+    if ((cash && d.requestKey() == null) || (d.requestKey() != null && d.expected() == null))
+      throw new IllegalArgumentException("Indique la cotización y la clave de confirmación");
+    if (cash) validateCashMonths(d);
+    if (d.requestKey() != null) {
       var previous = purchases.findByCuentaCredito_IdAndClaveConfirmacion(d.accountId(), d.requestKey());
-      if (previous.isPresent()) return replayCashSale(previous.get(), d, quantities);
+      if (previous.isPresent()) return replayPurchase(previous.get(), d, quantities);
     }
     return savePurchase(d, prepare(d, account, quantities), null);
   }
@@ -631,16 +633,20 @@ public class BusinessApplicationService {
   private static LocalTime requestedTime(PurchaseRequest d) {
     if (d.purchaseTime() == null || d.purchaseTime().isBlank()) return null;
     LocalTime time = LocalTime.parse(d.purchaseTime());
-    return "cash".equals(d.mode()) ? time.withNano(0) : time;
+    return "cash".equals(d.mode()) ? time.withNano(0) : time.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
   }
 
-  private PurchaseView replayCashSale(Compra sale, PurchaseRequest d, Map<Integer, Integer> quantities) {
+  private PurchaseView replayPurchase(Compra sale, PurchaseRequest d, Map<Integer, Integer> quantities) {
     LocalTime time = requestedTime(d);
-    if (!sale.getFecha().toString().equals(d.purchaseDate())
+    if (!sale.purchaseMode().equals(d.mode()) || !sale.getFecha().toString().equals(d.purchaseDate())
         || (time != null && !time.equals(sale.getHoraCompra()))
         || Double.compare(sale.getTotalFinal(), d.expected().total()) != 0
         || !currency(sale.getCuentaCredito()).equals(d.expected().currency())
         || !quantitiesOf(items.findByCompra_Id(sale.getId())).equals(quantities))
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "La clave de confirmación ya corresponde a otra compra");
+    if (!sale.isCash() && (!Objects.equals(sale.getNumMeses(), requestedCreditMonths(d))
+        || Double.compare(sale.getTasa(), d.expected().annualRate()) != 0
+        || !Objects.equals(sale.getFechaCorte(), d.expected().cutoff())))
       throw new ResponseStatusException(HttpStatus.CONFLICT, "La clave de confirmación ya corresponde a otra compra");
     return purchase(sale);
   }
@@ -650,11 +656,15 @@ public class BusinessApplicationService {
       throw new IllegalArgumentException("La compra al contado tiene cero cuotas");
   }
 
+  private static int requestedCreditMonths(PurchaseRequest d) {
+    return "single".equals(d.mode()) ? 1 : Objects.requireNonNullElse(d.months(), 0);
+  }
+
   private Prepared prepare(PurchaseRequest d, CuentaCredito a, Map<Integer, Integer> quantities) {
     if (!Boolean.TRUE.equals(a.getEstado()) || !Boolean.TRUE.equals(a.getCliente().getEstado()))
       throw new IllegalArgumentException("Cuenta inactiva");
     boolean cash = "cash".equals(d.mode());
-    int months = "single".equals(d.mode()) ? 1 : Objects.requireNonNullElse(d.months(), 0);
+    int months = cash ? 0 : requestedCreditMonths(d);
     if (cash) validateCashMonths(d);
     else if (d.mode() == null
         || !Set.of("single", "installments").contains(d.mode())
@@ -679,14 +689,14 @@ public class BusinessApplicationService {
       if ("installments".equals(d.mode()) && !Boolean.TRUE.equals(product.getPagoCuotas()))
         throw new IllegalArgumentException("El producto admite pago al contado o pago único a crédito");
       Double price = cash ? product.getPrecioContado() : product.getPrecioLista();
-      if (cash && (price == null || !Double.isFinite(price) || price <= 0))
-        throw new IllegalArgumentException("El producto no tiene un precio al contado válido");
-      principal =
-          principal.add(
-              BigDecimal.valueOf(price).multiply(BigDecimal.valueOf(row.getValue())));
+      if (price == null || !Double.isFinite(price) || price <= 0)
+        throw new IllegalArgumentException("El producto no tiene un precio válido para la modalidad");
+      BigDecimal unitPrice = BigDecimal.valueOf(price);
+      principal = principal.add(unitPrice.multiply(BigDecimal.valueOf(row.getValue())));
       Item i = new Item();
       i.setProducto(product);
       i.setCantidad(row.getValue());
+      i.conservarCondiciones(unitPrice);
       selected.add(i);
     }
     principal = principal.setScale(2, java.math.RoundingMode.HALF_UP);
@@ -755,7 +765,7 @@ public class BusinessApplicationService {
     c.setModalidad(d.mode());
     c.setMoraEfectiva(prepared.effectiveLate());
     c.setContadoCredito(!cash);
-    if (cash) c.setClaveConfirmacion(d.requestKey());
+    c.setClaveConfirmacion(d.requestKey());
     c.setNumMeses(prepared.months());
     c.setTasa(prepared.tea());
     c.setTasaMora(prepared.late());
@@ -771,6 +781,15 @@ public class BusinessApplicationService {
       for (Item i : prepared.items()) {
         i.setCompra(c);
         items.save(i);
+      }
+    } else {
+      var selected = new HashMap<Integer, Item>();
+      for (Item i : prepared.items()) selected.put(i.getProducto().getId(), i);
+      for (Item i : items.findByCompra_Id(c.getId())) {
+        Item original = selected.get(i.getProducto().getId());
+        i.setNombrePactado(original.getNombrePactado());
+        i.setUnidadPactada(original.getUnidadPactada());
+        i.setPrecioUnitarioPactado(original.getPrecioUnitarioPactado());
       }
     }
     if (cash) return purchase(c);

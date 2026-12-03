@@ -1,6 +1,7 @@
 package com.upc.cuentix.entities;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -24,4 +25,28 @@ public class Item {
     @ManyToOne
     @JoinColumn(name = "compra_id")
     private Compra compra;
+
+    @Column(name = "nombre_pactado")
+    private String nombrePactado;
+
+    @Column(name = "unidad_pactada")
+    private String unidadPactada;
+
+    @Column(name = "precio_unitario_pactado", columnDefinition = "numeric")
+    private BigDecimal precioUnitarioPactado;
+
+    public String nombreRegistrado() {
+        return nombrePactado != null ? nombrePactado : producto.getNombre();
+    }
+
+    public String unidadRegistrada() {
+        return unidadPactada != null ? unidadPactada
+                : producto.getUnidadMedida() == null ? null : producto.getUnidadMedida().getNombre();
+    }
+
+    public void conservarCondiciones(BigDecimal precioUnitario) {
+        nombrePactado = producto.getNombre();
+        unidadPactada = producto.getUnidadMedida() == null ? null : producto.getUnidadMedida().getNombre();
+        precioUnitarioPactado = precioUnitario;
+    }
 }

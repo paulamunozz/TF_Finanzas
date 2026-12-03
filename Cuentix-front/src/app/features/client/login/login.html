@@ -1,48 +1,34 @@
 <section aria-labelledby="login-title">
   <h1 id="login-title">Iniciar sesión</h1>
   @if (error) {
-    <p class="alert-error" role="alert">{{ error }}</p>
+  <p class="alert-error" role="alert">{{ error }}</p>
   }
   <form class="login-form" (ngSubmit)="iniciarSesion()" novalidate>
     <span class="field-label">
       <label for="codigo">Usuario, DNI o RUC</label>
-      <app-field-help
-        field="Usuario, DNI o RUC"
-        message="Escribe el usuario con el que te registraste. Si usas tu DNI, ingresa 8 dígitos. Si usas tu RUC, ingresa 11."
-      />
+      <app-field-help field="Usuario, DNI o RUC"
+        message="Escribe el usuario con el que te registraste. Si usas tu DNI, ingresa 8 dígitos. Si usas tu RUC, ingresa 11." />
     </span>
-    <input
-      id="codigo"
-      name="codigo"
-      type="text"
-      [(ngModel)]="codigo"
-      autocomplete="username"
-      required
-    />
+    <input id="codigo" name="codigo" type="text" [(ngModel)]="codigo" autocomplete="username" required />
     <span class="field-label">
       <label for="contrasena">Contraseña</label>
-      <app-field-help
-        field="Contraseña"
-        message="Escribe la contraseña de tu cuenta tal como la creaste. Distingue entre mayúsculas y minúsculas."
-      />
+      <app-field-help field="Contraseña"
+        message="Escribe la contraseña de tu cuenta tal como la creaste. Distingue entre mayúsculas y minúsculas." />
     </span>
     <div class="password-entry">
-      <input id="contrasena" name="contrasena" [type]="showPassword ? 'text' : 'password'"
-        [(ngModel)]="contrasena" autocomplete="current-password" required />
-      <button
-        class="password-toggle"
-        type="button"
-        [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-        aria-controls="contrasena"
-        (click)="showPassword = !showPassword"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <input id="contrasena" name="contrasena" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="contrasena"
+        autocomplete="current-password" required />
+      <button class="password-toggle" type="button"
+        [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'" aria-controls="contrasena"
+        (click)="showPassword = !showPassword">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
           @if (showPassword) {
-            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r="3" />
           } @else {
-            <path d="M10.6 5.1a10 10 0 0 1 1.4-.1c6.4 0 10 7 10 7a18 18 0 0 1-2.3 3.1M6.5 6.5A18 18 0 0 0 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+          <path
+            d="M10.6 5.1a10 10 0 0 1 1.4-.1c6.4 0 10 7 10 7a18 18 0 0 1-2.3 3.1M6.5 6.5A18 18 0 0 0 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
           }
         </svg>
       </button>

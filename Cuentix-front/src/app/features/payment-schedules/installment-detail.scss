@@ -1,5 +1,6 @@
 .detail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 .detail-context {
@@ -15,7 +16,7 @@
 }
 .detail-layout {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 24px;
 }
 .detail article {
@@ -63,7 +64,7 @@ dd {
 }
 @media (max-width: 768px) {
   .detail-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .detail article {
     padding: 18px;

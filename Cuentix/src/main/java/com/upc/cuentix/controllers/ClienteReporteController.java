@@ -3,6 +3,7 @@ package com.upc.cuentix.controllers;
 import com.upc.cuentix.entities.*;
 import com.upc.cuentix.repositories.*;
 import jakarta.servlet.http.HttpSession;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
@@ -44,7 +45,8 @@ public class ClienteReporteController {
       Integer meses,
       String modalidad) {}
 
-  public record ProductoComprado(Integer id, String nombre, Integer cantidad, String unidad) {}
+  public record ProductoComprado(Integer id, String nombre, Integer cantidad, String unidad,
+      BigDecimal precioUnitario) {}
 
   public record CuotaCliente(
       Integer id,
@@ -90,7 +92,8 @@ public class ClienteReporteController {
 
   @GetMapping
   public List<CompraResumen> listar(HttpSession session) {
-    return compras.findAllByCuentaCredito_Cliente_Id(actual(session).getId()).stream()
+    return compras.findAllByCuentaCredito_Cliente_IdAndFechaIsNotNullAndTotalFinalIsNotNullOrderByFechaDescIdDesc(
+            actual(session).getId()).stream()
         .map(this::resumen)
         .toList();
   }
@@ -104,6 +107,8 @@ public class ClienteReporteController {
             .filter(
                 v ->
                     v.getCuentaCredito() != null
+                        && v.getFecha() != null
+                        && v.getTotalFinal() != null
                         && v.getCuentaCredito().getCliente().getId().equals(cliente))
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Compra no encontrada"));
@@ -122,9 +127,10 @@ public class ClienteReporteController {
                 i ->
                     new ProductoComprado(
                         i.getId(),
-                        i.getProducto().getNombre(),
+                        i.nombreRegistrado(),
                         i.getCantidad(),
-                        i.getProducto().getUnidadMedida().getNombre()))
+                        i.unidadRegistrada(),
+                        i.getPrecioUnitarioPactado()))
             .toList(),
         cuotas.findByCompra_Id(id).stream()
             .map(

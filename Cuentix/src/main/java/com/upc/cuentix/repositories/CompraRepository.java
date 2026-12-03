@@ -13,6 +13,7 @@ import java.util.UUID;
 public interface CompraRepository extends JpaRepository<Compra, Integer> {
     List<Compra> findAllByCuentaCredito_Negocio_Id(Integer negocioId);
     List<Compra> findAllByCuentaCredito_Cliente_Id(Integer clienteId);
+    List<Compra> findAllByCuentaCredito_Cliente_IdAndFechaIsNotNullAndTotalFinalIsNotNullOrderByFechaDescIdDesc(Integer clienteId);
     List<Compra> findAllByCuentaCredito_Id(Integer cuentaCreditoId);
 
     Optional<Compra> findByCuentaCredito_IdAndClaveConfirmacion(Integer accountId, UUID key);

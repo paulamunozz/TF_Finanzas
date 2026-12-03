@@ -40,11 +40,14 @@
     @if (sale.products.length) {
       <table class="cash-product-table" aria-labelledby="cash-products-title">
         <thead>
-          <tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Unidad</th></tr>
+          <tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Unidad</th><th scope="col">Precio unitario</th></tr>
         </thead>
         <tbody>
           @for (product of sale.products; track $index) {
-            <tr><th scope="row">{{ product.name }}</th><td>{{ product.quantity }}</td><td>{{ product.unit }}</td></tr>
+            <tr>
+              <th scope="row">{{ product.name }}</th><td>{{ product.quantity }}</td><td>{{ product.unit }}</td>
+              <td>{{ product.unitPrice != null ? (product.unitPrice | currency : sale.currency) : 'Sin registro' }}</td>
+            </tr>
           }
         </tbody>
       </table>
