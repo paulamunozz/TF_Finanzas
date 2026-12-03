@@ -6,6 +6,7 @@ export interface ProductoComprado {
   nombre: string;
   cantidad: number;
   unidad: string;
+  precioUnitario?: number | null;
 }
 export interface CuotaCliente {
   id: number;

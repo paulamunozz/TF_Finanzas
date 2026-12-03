@@ -2,6 +2,7 @@ export interface Product {
   name: string;
   quantity: number;
   unit: string;
+  unitPrice?: number | null;
 }
 
 export interface Installment {

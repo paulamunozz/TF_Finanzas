@@ -213,6 +213,14 @@ class SessionHttpTest {
     assertEquals(8.25, json.readTree(legacy.body()).get("totalFinal").asDouble());
     assertEquals("[]", send("GET", "/api/payments?purchaseId=" + draftId, null, null).body());
     assertEquals(100, accounts.findById(penAccount.getId()).orElseThrow().getDeuda());
+    var unfinished = send("POST", "/preRegistrarCompra",
+        "{\"ccId\":" + penAccount.getId() + ",\"contadoCredito\":false}", token);
+    assertEquals(200, unfinished.statusCode(), unfinished.body());
+    int unfinishedId = json.readTree(unfinished.body()).get("id").asInt();
+    assertEquals(200, send("PUT", "/api/catalog/" + product,
+        productBody.replace("Producto al contado", "Producto renombrado").replace("7.15", "9.25"), token).statusCode());
+    var shopDetail = json.readTree(send("GET", "/api/purchases/" + draftId, null, null).body());
+    assertEquals(8.25, shopDetail.get("products").get(0).get("unitPrice").asDouble());
 
     String foreignToken = loginAs("20556644332");
     assertEquals(403, send("GET", "/api/purchases/" + id, null, null).statusCode());
@@ -223,10 +231,13 @@ class SessionHttpTest {
     loginAs("55664433");
     var history = json.readTree(send("GET", "/api/cliente/mis-compras", null, null).body());
     assertEquals(4, history.size());
+    assertEquals(404, send("GET", "/api/cliente/mis-compras/" + unfinishedId, null, null).statusCode());
     var detail = json.readTree(send("GET", "/api/cliente/mis-compras/" + id, null, null).body());
     assertEquals("cash", detail.get("modalidad").asText());
     assertEquals(24.75, detail.get("total").asDouble());
     assertEquals(3, detail.get("productos").get(0).get("cantidad").asInt());
+    assertEquals("Producto al contado", detail.get("productos").get(0).get("nombre").asText());
+    assertEquals(8.25, detail.get("productos").get(0).get("precioUnitario").asDouble());
     assertTrue(detail.get("cuotas").isEmpty());
     loginAs("55664434");
     assertEquals(404, send("GET", "/api/cliente/mis-compras/" + id, null, null).statusCode());
@@ -391,8 +402,21 @@ class SessionHttpTest {
         {"accountId":%d,"mode":"single","purchaseDate":"%s","purchaseTime":"%s",
          "items":[{"productId":%d,"quantity":%d}]}
         """;
-    var first = send("POST", "/api/business/purchases",
-        purchaseRequest.formatted(accountId, month.atDay(15), "10:00", productId, 2), token);
+    String firstOrder = purchaseRequest.formatted(accountId, month.atDay(15), "10:00", productId, 2);
+    var firstQuote = send("POST", "/api/business/purchases/quote", firstOrder, token);
+    assertEquals(200, firstQuote.statusCode(), firstQuote.body());
+    var purchaseKey = UUID.randomUUID();
+    String firstConfirmation = cashConfirmation(firstOrder, firstQuote.body(), purchaseKey);
+    var firstAttemptPurchase = http.sendAsync(
+        request("POST", "/api/business/purchases", firstConfirmation, token), HttpResponse.BodyHandlers.ofString());
+    var retriedPurchase = send("POST", "/api/business/purchases", firstConfirmation, token);
+    var first = firstAttemptPurchase.get();
+    assertEquals(200, retriedPurchase.statusCode(), retriedPurchase.body());
+    assertEquals(field(first.body(), "id"), field(retriedPurchase.body(), "id"));
+    assertEquals(200, accounts.findById(accountId).orElseThrow().getDeuda());
+    assertEquals(409, send("POST", "/api/business/purchases", cashConfirmation(
+        purchaseRequest.formatted(accountId, month.atDay(15), "10:00", productId, 1),
+        firstQuote.body(), purchaseKey), token).statusCode());
     var second = send("POST", "/api/business/purchases",
         purchaseRequest.formatted(accountId, month.atDay(20), "17:59:59", productId, 3), token);
     var nextCycle = send("POST", "/api/business/purchases",

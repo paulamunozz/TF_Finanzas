@@ -9,11 +9,13 @@ Usar una base local de desarrollo y un usuario propio con permisos para el esque
 Las migraciones son SQL versionado. Docker Compose las ejecuta al inicializar un volumen vacío.
 En un volumen o una base existentes se aplican manualmente.
 
-- **Base vacía manual**. Ejecutar V0 a V7 en orden desde `Cuentix/src/main/resources/db/migration`.
-- **Base existente**. Respaldar y aplicar únicamente las versiones pendientes, de V1 a V7, en una
+- **Base vacía manual**. Ejecutar V0 a V9 en orden desde `Cuentix/src/main/resources/db/migration`.
+- **Base existente**. Respaldar y aplicar únicamente las versiones pendientes, de V1 a V9, en una
   copia antes de actualizar. Si V2 está pendiente, resolver previamente los duplicados de `usuario.codigo`
   indicados en esa migración. Si la base está en V5, aplicar `V6__ventas_al_contado.sql` y
-  `V7__solicitudes_soporte.sql` antes de arrancar la nueva versión. En una base V6, aplicar solo V7.
+  `V7__solicitudes_soporte.sql` en orden antes de ejecutar V8 y V9.
+  V8 amplía los giros del catálogo. V9 conserva el nombre, la unidad y el precio unitario de los
+  productos al confirmar nuevas compras. El precio histórico que no se registró queda sin valor.
 - **Verificación**. Registrar las versiones aplicadas y volver a arrancar Spring con
   `spring.jpa.hibernate.ddl-auto=validate`. V6 añade una clave de confirmación para registrar cada venta
   al contado una sola vez por cuenta. Las ventas anteriores se identifican por `contado_credito = false`.
