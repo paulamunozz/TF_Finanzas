@@ -1,0 +1,8 @@
+[Unit]
+Description=Renovar el certificado HTTPS de Cuentix
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/cuentix/current/deploy/aws/tls.sh renew

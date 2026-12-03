@@ -1,0 +1,36 @@
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/acme;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 308 https://${CUENTIX_PUBLIC_IP}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_certificate /etc/letsencrypt/live/cuentix-ip/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/cuentix-ip/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location /api/ {
+        resolver 127.0.0.11 valid=10s ipv6=off;
+        set $api http://backend:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

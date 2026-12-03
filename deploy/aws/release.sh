@@ -23,17 +23,17 @@ umask 077
 work=$(mktemp -d /opt/cuentix/upload.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 tar -xzf - -C "$work"
-bash "$work/deploy/aws/apply-release.sh" "$work" "$1"
+bash "$work/deploy/aws/apply-release.sh" "$work" "$1" "$2"
 BASH
 )
-printf -v remote_command 'sudo -n bash -c %q cuentix %q' "$remote_script" "$revision"
+printf -v remote_command 'sudo -n bash -c %q cuentix %q %q' "$remote_script" "$revision" "$ip"
 git archive --format=tar.gz "$revision" Cuentix Cuentix-front deploy/aws |
   ssh -T -o IdentitiesOnly=yes -i "$key" "ec2-user@$ip" "$remote_command"
 
-curl --fail --silent --show-error --max-time 10 "http://$ip/auth/login" --output /dev/null
-status=$(curl --silent --show-error --max-time 10 "http://$ip/api/auth/session" --output /dev/null --write-out '%{http_code}')
+curl --fail --silent --show-error --max-time 10 "https://$ip/auth/login" --output /dev/null
+status=$(curl --silent --show-error --max-time 10 "https://$ip/api/auth/session" --output /dev/null --write-out '%{http_code}')
 if [[ $status != 401 ]]; then
   printf 'Se esperaba HTTP 401 en /api/auth/session, se recibió %s.\n' "$status" >&2
   exit 1
 fi
-printf 'Cuentix disponible en http://%s/auth/login (revisión %s)\n' "$ip" "$revision"
+printf 'Cuentix disponible en https://%s/auth/login (revisión %s)\n' "$ip" "$revision"

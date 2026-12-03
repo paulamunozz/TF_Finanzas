@@ -15,7 +15,7 @@ services:
     build: ../../Cuentix
     env_file: ${CUENTIX_RUNTIME_ENV:?Falta CUENTIX_RUNTIME_ENV}
     environment:
-      SESSION_COOKIE_SECURE: 'false'
+      SESSION_COOKIE_SECURE: 'true'
       TZ: America/Lima
     volumes:
       - ${CUENTIX_RDS_CA:?Falta CUENTIX_RDS_CA}:/run/cuentix/rds-ca.pem:ro
@@ -32,11 +32,20 @@ services:
     build: ../../Cuentix-front
     ports:
       - '80:80'
+      - '443:443'
+    environment:
+      CUENTIX_PUBLIC_IP: ${CUENTIX_PUBLIC_IP:?Falta CUENTIX_PUBLIC_IP}
+      NGINX_ENVSUBST_FILTER: '^CUENTIX_PUBLIC_IP$$'
+    volumes:
+      - ./nginx-https.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${CUENTIX_TLS_DIR:?Falta CUENTIX_TLS_DIR}/acme:/var/www/acme:ro
+      - ${CUENTIX_TLS_DIR:?Falta CUENTIX_TLS_DIR}/letsencrypt/live:/etc/letsencrypt/live:ro
+      - ${CUENTIX_TLS_DIR:?Falta CUENTIX_TLS_DIR}/letsencrypt/archive:/etc/letsencrypt/archive:ro
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/auth/login"]
+      test: ["CMD", "nginx", "-t", "-q"]
       interval: 5s
       timeout: 4s
       retries: 10
